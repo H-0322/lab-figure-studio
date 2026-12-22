@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab figure studio</title>
+<meta name="claude:search" content="A layer-based editor for scientific schematic figures, similar to BioRender. People place flat biology icons, text, arrows and shapes on a white canvas, edit every element as its own layer, ask Claude to draft or revise a whole figure, and export layered SVG for Inkscape or high-resolution PNG. Also called a paper figure maker or graphical abstract tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#eef3f5);--mut:light-dark(#5b6670,#9fb0ba);--line:light-dark(#d5dfe4,#26353d);--panel:light-dark(#e3ecf0,#0b1216);--acc:#e3120b;--sl:light-dark(#2e6f8e,#7fb8d4);--btn:light-dark(#f3f6f8,#18252c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--btn);border:1px solid var(--line);border-radius:8px;padding:8px 11px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--sl)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--sl);outline-offset:1px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 8px;font-size:16px;width:100%}
+input[type=color]{padding:2px;height:38px;width:56px}
+input[type=checkbox]{width:18px;height:18px;margin:0}
+label{display:block;font-size:13px;color:var(--mut);margin:0 0 8px}
+label>input,label>select,label>textarea{margin-top:3px;color:var(--ink)}
+h2{font-size:13px;font-weight:600;margin:0 0 10px;color:var(--ink)}
+claude-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--bg);position:relative}
+claude-header::before{content:"";position:absolute;left:0;top:0;width:56px;height:4px;background:var(--acc)}
+.brand b{font:600 22px/1.1 "Source Serif 4",Georgia,serif;display:block}
+.brand span{font-size:13px;color:var(--mut)}
+.tb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-inline-start:auto}
+.tb .sep{width:1px;height:26px;background:var(--line);margin:0 4px}
+#zl{font-size:13px;color:var(--mut);min-width:44px;text-align:center}
+main{display:grid;grid-template-columns:270px minmax(0,1fr) 290px;height:calc(100vh - 66px);min-height:560px}
+aside{overflow:auto;padding:14px;border-inline-end:1px solid var(--line)}
+#right{border-inline-end:0;border-inline-start:1px solid var(--line)}
+aside section{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+aside section:last-child{border-bottom:0}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.row button{flex:1 1 auto}
+.fg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}
+.ck{display:flex;align-items:center;gap:7px;color:var(--ink);font-size:14px;min-height:32px}
+.cr{display:flex;align-items:center;gap:8px;margin-top:3px}
+textarea{resize:vertical}
+#aiq{min-height:92px}
+.st{font-size:13px;color:var(--mut);margin:8px 0 0;min-height:1.2em}
+.st.busy::before{content:"";display:inline-block;width:10px;height:10px;border:2px solid var(--sl);border-right-color:transparent;border-radius:50%;margin-inline-end:6px;animation:sp .8s linear infinite;vertical-align:-1px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;margin-top:8px}
+.grid button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;font-size:12px;line-height:1.2;background:var(--bg)}
+.grid svg{width:42px;height:42px}
+.grid button{position:relative}.grid .ihead{grid-column:1/-1;font-size:11px;color:#6b7680;margin:6px 0 1px;font-weight:600}.pal{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}.pal button{width:15px;height:15px;border-radius:3px;border:1px solid #0003;padding:0;cursor:pointer}.grid button.my{background:#f3effa}.grid .x{position:absolute;top:0;right:3px;font-size:15px;line-height:1;color:#8a8a8a;padding:2px}.grid .x:hover{color:#c0392b}.grid .x.arm{color:#c0392b;font-weight:700}
+.myreg{display:flex;gap:6px;margin-top:8px}.myreg input{flex:1;min-width:0}
+#stage{background:var(--panel);overflow:auto;display:flex;padding:24px;position:relative}
+#wrapc{margin:auto;box-shadow:0 1px 3px rgba(0,0,0,.18),0 8px 28px rgba(0,0,0,.08);line-height:0}
+#cv{display:block;background:#fff;touch-action:none;user-select:none}
+#lay .lk{pointer-events:none}
+#ov [data-h]{cursor:pointer}
+#ov [data-h=n],#ov [data-h=s],#ov [data-h=gn],#ov [data-h=gs]{cursor:ns-resize}#ov [data-h=e],#ov [data-h=w],#ov [data-h=ge],#ov [data-h=gw]{cursor:ew-resize}#ov [data-h=nw],#ov [data-h=se]{cursor:nwse-resize}#ov [data-h=ne],#ov [data-h=sw]{cursor:nesw-resize}
+#ov [data-h=rot]{cursor:grab}
+.note{position:absolute;left:24px;bottom:4px;font-size:12px;color:var(--mut);margin:0}
+.ly.gp{box-shadow:inset 3px 0 0 #7aa7c7;padding-left:9px}
+.ly{display:flex;align-items:center;gap:4px;padding:3px 4px;border-radius:7px;cursor:pointer;font-size:13px}
+.ly:hover{background:var(--btn)}
+.ly.on{background:color-mix(in srgb,var(--sl) 18%,transparent)}
+.ly button{min-height:30px;padding:3px 6px;border:0;background:transparent;line-height:0}
+.ly button.off{opacity:.35}
+.ly .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ly small{color:var(--mut);font-size:11px}
+.ly svg{width:15px;height:15px}
+.al{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.al button{padding:6px 2px;font-size:12px}
+.tip{font-size:12.5px;color:var(--mut);margin:12px 0 0}
+#props>button,#props .row{margin-top:8px}
+#props>button{width:100%}
+#modal{position:fixed;inset:0;background:rgba(10,16,20,.55);display:grid;place-items:center;padding:16px;z-index:9}
+#modal[hidden]{display:none}
+.mbox{background:var(--bg);border-radius:12px;max-width:640px;width:100%;padding:18px;max-height:90vh;overflow:auto}
+.mbox img{width:100%;border:1px solid var(--line);background:#fff;margin:6px 0 12px}
+.mbox h2{font-size:17px}
+.mbox p{font-size:13px;color:var(--mut)}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr);height:auto}#stage{height:62vh;order:-1;flex-direction:column}aside{border:0;border-top:1px solid var(--line)}#right{border-inline-start:0}.note{position:static;margin-top:6px}}
+@media(prefers-reduced-motion:reduce){.st.busy::before{animation:none}}
+</style>
+</head>
+<body>
+<claude-header>
+ <div class="brand"><b>Lab figure studio</b><span>모든 요소가 레이어로 남는 논문 모식도 편집기</span></div>
+ <div class="tb">
+  <button id="undo" title="실행 취소 (Ctrl+Z)" aria-label="실행 취소">↶</button>
+  <button id="redo" title="다시 실행 (Ctrl+Shift+Z)" aria-label="다시 실행">↷</button>
+  <span class="sep"></span>
+  <button id="zout" aria-label="축소">−</button><span id="zl">100%</span><button id="zin" aria-label="확대">+</button><button id="zfit">맞춤</button>
+  <span class="sep"></span>
+  <button id="openp">열기</button>
+  <button id="exp" class="pri">내보내기</button>
+ </div>
+</claude-header>
+<main>
+ <aside id="left">
+  <section>
+   <h2>AI로 그리기</h2>
+   <textarea id="aiq" placeholder="예: 열 스트레스에서 샤페론이 풀린 단백질을 다시 접는 과정을 3단계로, 왼쪽에서 오른쪽으로"></textarea>
+   <div class="row" style="margin-top:6px"><button id="aigen" class="pri">새 그림 생성</button><button id="aimod">현재 그림 수정</button><button id="aiicon">아이콘 하나 만들기</button></div>
+   <p id="aist" class="st"></p>
+   <div id="manual" hidden><details><summary class="st">프롬프트 보기</summary><textarea id="mprompt" rows="5" readonly aria-label="AI 프롬프트"></textarea></details><label>AI가 준 답 붙여넣기<textarea id="mans" rows="4" placeholder="{ ... } JSON 그대로 붙여넣으세요"></textarea></label><div class="row"><button id="mapply" class="pri">적용</button><button id="mcopy">프롬프트 다시 복사</button><button id="mcancel">닫기</button></div></div>
+  </section>
+  <section>
+   <h2>추가</h2>
+   <div class="row"><button data-add="text">텍스트</button><button data-add="pill">라벨 상자</button><button data-add="phos">P 배지</button><button data-add="arrow">화살표 →</button><button data-add="inhib">억제 ⊣</button><button data-add="rect">사각형</button><button data-add="ellipse">타원</button><button id="imp">SVG·이미지 가져오기</button></div>
+  </section>
+  <section>
+   <h2>아이콘</h2>
+   <input id="isearch" placeholder="검색: DNA, 세포, 튜브…" aria-label="아이콘 검색">
+   <div class="row"><button id="myexp" title="연구실 친구와 나눌 수 있는 파일로 저장">내 아이콘 파일로 저장</button><button id="myimp" title="받은 내 아이콘 파일(.json) 불러오기">내 아이콘 불러오기</button></div>
+   <div id="icons" class="grid"></div>
+  </section>
+ </aside>
+ <div id="stage"><div id="wrapc"><svg id="cv" xmlns="http://www.w3.org/2000/svg"><rect id="bg" x="0" y="0"/><g id="lay"></g><g id="ov"></g></svg></div><p class="note" id="note">예시 그림입니다. 캔버스 빈 곳을 누르고 오른쪽 '새 캔버스'로 비울 수 있어요.</p></div>
+ <aside id="right">
+  <section id="props"></section>
+  <section><h2>레이어 <small style="color:var(--mut);font-weight:400">위가 앞</small></h2><div id="layers"></div></section>
+ </aside>
+</main>
+<div id="modal" hidden><div class="mbox" role="dialog" aria-label="내보내기">
+ <h2>내보내기</h2>
+ <img id="prev" alt="그림 미리보기">
+ <label class="ck"><input type="checkbox" id="transp"> 배경 투명</label>
+ <div class="row" style="margin:10px 0"><button id="dsvg" class="pri">SVG (레이어 유지)</button><button data-png="2">PNG 2배</button><button data-png="4">PNG 4배</button><button id="djson">프로젝트 파일 (.json)</button></div>
+ <div class="row"><button id="csvg">SVG 코드 복사</button><button id="mclose">닫기</button></div>
+ <p id="mst">SVG는 Inkscape에서 레이어 이름 그대로 열립니다. Illustrator에서는 그룹으로 열립니다.</p>
+</div></div>
+<input type="file" id="file" accept=".svg,.png,.jpg,.jpeg,.webp,.gif,.json" multiple hidden>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><text id="mt"></text></svg>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2=n=>Math.round(n*100)/100;
+const num=(v,d,lo=-1e5,hi=1e5)=>{v=+v;return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
+const col=(v,d)=>typeof v==='string'&&/^(#[0-9a-f]{3}|#[0-9a-f]{6}|#[0-9a-f]{8}|none)$/i.test(v.trim())?v.trim().toLowerCase():d;
+const str=(v,d,n=2000)=>typeof v==='string'?v.slice(0,n):d;
+const pick=(v,arr,d)=>arr.includes(v)?v:d;
+function hex6(h){if(!h||h==='none')return'#ffffff';h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');return'#'+h.slice(0,6)}
+function sh(hex,t){const n=parseInt(hex6(hex).slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const m=t<0?0:255,a=Math.abs(t);r=Math.round(r+(m-r)*a);g=Math.round(g+(m-g)*a);b=Math.round(b+(m-b)*a);return'#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1)}
+let uid=1;const nid=()=>'L'+Date.now().toString(36).slice(-5)+(uid++).toString(36);
+
+/* ---------- icon library (original drawings, flat organic style) ---------- */
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const fp=p=>p[0].toFixed(1)+' '+p[1].toFixed(1);
+function chaikin(pts,it=2,closed=true){for(let k=0;k<it;k++){const o=[],n=pts.length,m=closed?n:n-1;if(!closed)o.push(pts[0]);for(let i=0;i<m;i++){const a=pts[i],b=pts[(i+1)%n];o.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}if(!closed)o.push(pts[n-1]);pts=o}return pts}
+function smoothPath(Q,closed){const n=Q.length,g=i=>Q[closed?(i+n)%n:Math.max(0,Math.min(n-1,i))];let d='M'+fp(Q[0]);const m=closed?n:n-1;for(let i=0;i<m;i++){const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2);d+='C'+fp([p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6])+' '+fp([p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6])+' '+fp(p2)}return d+(closed?'Z':'')}
+const ORG=new Map();let LUMP=1,LW=1;
+// organic outline: rounds the polygon, then adds protein-surface bumps along its normal
+function organic(pts,{amp=1.5,bumps=14,seed=1,step=3,round=2,closed=true}={}){
+ amp*=LUMP;const key=JSON.stringify([pts,amp,bumps,seed,step,round,closed]);if(ORG.has(key))return ORG.get(key);
+ let S=round?chaikin(pts,round,closed):pts;const P=[],n=S.length;
+ for(let i=0;i<(closed?n:n-1);i++){const a=S[i],b=S[(i+1)%n],k=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/step));for(let j=0;j<k;j++)P.push([a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k])}
+ if(!closed)P.push(S[n-1]);
+ const per=[0];for(let i=1;i<P.length;i++)per.push(per[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+ const tot=per[per.length-1]+(closed?Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1]):0)||1;
+ const r=mul(seed*9973+7),B=Math.max(3,Math.round(bumps*.6)),W=[[B,amp*.75,r()*6.283],[B*2+1,amp*.12,r()*6.283],[3,amp*.9,r()*6.283],[2,amp*.7,r()*6.283]];
+ const e1=r()*6.283,e2=r()*6.283,env=t=>{const v=.3+.55*Math.sin(2*t*6.283+e1)+.35*Math.sin(3*t*6.283+e2);return v<=0?0:v>=1?1:v*v*(3-2*v)};
+ const Q=P.map((p,i)=>{const a=P[closed?(i-1+P.length)%P.length:Math.max(0,i-1)],b=P[closed?(i+1)%P.length:Math.min(P.length-1,i+1)],tx=b[0]-a[0],ty=b[1]-a[1],l=Math.hypot(tx,ty)||1,t=per[i]/tot;let d=0;for(const[f,am,ph]of W)d+=am*Math.sin(f*t*6.283+ph);d*=env(t);if(!closed)d*=Math.min(1,i/3,(P.length-1-i)/3);return[p[0]+ty/l*d,p[1]-tx/l*d]});
+ const out=smoothPath(Q,closed);ORG.set(key,out);return out;
+}
+const ellP=(cx,cy,rx,ry,rot=0,n=28)=>{const c=Math.cos(rot*Math.PI/180),s=Math.sin(rot*Math.PI/180);return Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2,x=rx*Math.cos(a),y=ry*Math.sin(a);return[cx+x*c-y*s,cy+x*s+y*c]})};
+const arcP=(cx,cy,r,a0,a1,n=16)=>Array.from({length:n+1},(_,i)=>{const a=(a0+(a1-a0)*i/n)*Math.PI/180;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]});
+const stadP=(x,y,w,h)=>{const r=h/2;return[...arcP(x+w-r,y+r,r,-90,90,10),...arcP(x+r,y+r,r,90,270,10)]};
+function mkP(c,ink,pre,shade){
+ const K=ink&&ink!=='auto'?ink:null,o=K||sh(c,-.38),sw=K?1.1:1.3;
+ return{c,o,K,pre,shade,n:0,d:sh(c,-.3),l:sh(c,.5),s:t=>sh(c,t),O:col=>K||sh(col,-.38),
+  ol:` stroke="${o}" stroke-width="${sw}" stroke-linejoin="round"`,
+  olc:col=>` stroke="${K||sh(col,-.38)}" stroke-width="${sw}" stroke-linejoin="round"`,
+  org:(pts,opt)=>organic(pts,opt),
+  E:(cx,cy,rx,ry,opt={},rot=0)=>organic(ellP(cx,cy,rx,ry,rot),{round:0,...opt}),
+  line:(d,col,w)=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,
+  band:(d,col,w)=>`<g><path d="${d}" fill="none" stroke="${K||sh(col,-.38)}" stroke-width="${r2(K?w+2*LW:w+2.2)}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/></g>`};
+}
+const GLASS='#eef2f4',METAL='#8a969d',NAVY='#26346e',CHAP='#b4b8be';
+const mirror=pts=>pts.map(([x,y])=>[100-x,y]);
+const V_ARM=[[6.9,14.2],[27.1,5.8],[60.1,85.8],[39.9,94.2]];
+const ICONS=[
+{k:'ago',n:'Argonaute (도메인)',d:'closed Argonaute, lumpy globule split into N, PAZ, MID and PIWI domains by thin white lines',c:NAVY,f:P=>`<path d="${P.E(50,50,43,40,{amp:2,bumps:19,seed:3})}" fill="${P.c}"${P.ol}/><path d="M50 50C47 36 49 22 46 8M50 50C34 52 22 46 8 48M50 50C62 58 74 60 92 62M50 50C48 66 52 78 48 92" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>`},
+{k:'ago_open',n:'Argonaute (열린 C형)',d:'open, crescent / C-shaped Argonaute with exposed guide-binding cleft (opening to the upper right)',c:NAVY,f:P=>`<path d="${P.org([...arcP(50,52,42,-30,250,14),...arcP(50,52,17,250,-30,8)],{amp:1.9,bumps:22,seed:5,round:2})}" fill="${P.c}"${P.ol}/>`},
+{k:'ago_domains',n:'Argonaute (도메인 색 구분)',d:'Argonaute drawn as separate pastel domain lobes: N (blue), PAZ (salmon), L1 (grey), MID (green), PIWI (purple, the fill colour)',c:'#c39be0',f:P=>{const D=(col,d)=>`<path d="${d}" fill="${col}"${P.olc(col)}/>`;return D('#d6d6d6',P.E(27,60,8,13,{amp:.6,bumps:7,seed:161},10))+D('#a9c4ea',P.E(21,38,13,17,{amp:.9,bumps:9,seed:162},-10))+D('#f08a74',P.org([[34,22],[54,10],[76,16],[78,32],[62,44],[42,42]],{amp:1,bumps:11,seed:163,round:2}))+D('#9fd19a',P.E(26,80,17,13,{amp:.9,bumps:10,seed:164}))+D(P.c,P.org([[46,58],[66,50],[86,58],[88,78],[70,92],[48,86]],{amp:1.1,bumps:12,seed:165,round:2}))+'<g fill="#1d1d1d"><circle cx="62" cy="70" r="1.8"/><circle cx="67" cy="67" r="1.8"/><circle cx="68" cy="73" r="1.8"/><circle cx="73" cy="70" r="1.8"/></g>'}},
+{k:'receptor',n:'막관통 수용체 (RTK)',d:'receptor tyrosine kinase dimer spanning the membrane: ligand caps on top, extracellular domains, membrane band, intracellular kinase domains below',c:'#8fb3cf',v:[60,100],f:P=>{let s=`<rect x="0" y="44" width="60" height="12" fill="#f3e3b3"/><path d="M0 44H60M0 56H60" stroke="#d8bf74" stroke-width="1"/>`;for(const x of[21,39]){const m=x<30?-1:1;s+=`<rect x="${x-2.5}" y="10" width="5" height="78" rx="2.5" fill="${P.s(-.05)}"${P.ol}/>`;[16,26,36].forEach((y,i)=>s+=`<path d="${P.E(x,y,6.5,4.6,{amp:.4,bumps:6,seed:170+i+x})}" fill="${P.c}"${P.ol}/>`);[64,74,84].forEach((y,i)=>s+=`<path d="${P.E(x,y,6.5,4.6,{amp:.4,bumps:6,seed:180+i+x})}" fill="${P.c}"${P.ol}/>`);s+=`<path d="${P.org([[x-5*m,9],[x-1*m,2],[x+5*m,2],[x+6*m,8],[x,11]],{amp:.4,bumps:5,seed:190+x,round:2})}" fill="#9b8ec4"${P.olc('#9b8ec4')}/>`}return s}},
+{k:'hexreceptor',n:'육각 수용체 (핵수용체 등)',d:'hexagon-shaped receptor or binding protein, e.g. a nuclear receptor (AR); put a pill label on it',c:'#8fb3cf',f:P=>`<path d="${P.org([[28,14],[72,14],[94,50],[72,86],[28,86],[6,50]],{amp:.35,bumps:10,seed:201,round:0})}" fill="${P.c}"${P.ol}/>`},
+{k:'droplets',n:'지질 방울',d:'cluster of lipid droplets',c:'#f5b971',f:P=>[[38,38,20],[68,32,12],[70,62,16],[40,72,13],[56,50,7],[22,58,7]].map(([x,y,r],i)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${P.c}"${P.ol}/><circle cx="${x-r*.25}" cy="${y-r*.25}" r="${r*.45}" fill="${P.s(.35)}"/>`).join('')},
+{k:'burst',n:'병변·손상 (별 모양)',d:'irregular starburst for a lesion, damage or toxic effect',c:'#f3a9a4',f:P=>{const p=[];for(let i=0;i<24;i++){const a=i/24*Math.PI*2,r=i%2?30:46;p.push([50+r*Math.cos(a),50+r*Math.sin(a)])}return`<path d="${P.org(p,{amp:.6,bumps:9,seed:211,round:0})}" fill="${P.c}"${P.ol}/>`}},
+{k:'bilobed',n:'이엽 단백질',d:'bilobed protein with a central channel between two lumpy lobes',c:NAVY,f:P=>`<path d="${P.E(30,50,22,33,{amp:1.8,bumps:14,seed:11},-8)}" fill="${P.c}"${P.ol}/><path d="${P.E(70,50,22,33,{amp:1.8,bumps:14,seed:12},8)}" fill="${P.s(.15)}"${P.ol}/>`},
+{k:'protein',n:'단백질',d:'generic globular protein with lumpy surface',c:'#5f86b8',f:P=>`<path d="${P.E(50,50,42,37,{amp:2.2,bumps:18,seed:8})}" fill="${P.c}"${P.ol}/>`},
+{k:'hsp90',n:'Hsp90/HtpG (V형 이량체)',d:'V-shaped chaperone dimer (Hsp90 / HtpG): two long arms joined at the bottom, open at the top',c:CHAP,f:P=>`<path d="${P.org(mirror(V_ARM),{amp:.9,bumps:12,seed:21,round:3})}" fill="${P.s(-.08)}"${P.ol}/><path d="${P.org(V_ARM,{amp:.9,bumps:12,seed:22,round:3})}" fill="${P.c}"${P.ol}/>`},
+{k:'hsp70',n:'Hsp70/DnaK',d:'Hsp70 / DnaK chaperone: large nucleotide-binding lobe with a smaller substrate-binding domain and lid',c:CHAP,f:P=>`<path d="${P.E(70,64,19,16,{amp:1.4,bumps:11,seed:31},20)}" fill="${P.s(-.08)}"${P.ol}/><path d="${P.E(78,38,9,15,{amp:1,bumps:7,seed:32},15)}" fill="${P.s(-.15)}"${P.ol}/><path d="${P.E(38,48,30,32,{amp:2,bumps:17,seed:33})}" fill="${P.c}"${P.ol}/>`},
+{k:'enzyme',n:'효소',d:'enzyme with active-site cleft (open mouth shape)',c:'#e0b44c',f:P=>`<path d="${P.org([[50,50],...arcP(50,50,42,30,330,22)],{amp:1.6,bumps:16,seed:41,round:1})}" fill="${P.c}"${P.ol}/>`},
+{k:'chaperone',n:'샤페론 고리 (GroEL류)',d:'barrel-shaped chaperonin, two stacked rings with lid, GroEL/GroES-like',c:'#5f9c90',f:P=>`<path d="${P.org([[24,20],[50,6],[76,20]],{amp:.8,bumps:8,seed:51})}" fill="${P.s(.3)}"${P.ol}/><path d="${P.org(stadP(14,20,72,36),{amp:1,bumps:12,seed:52,round:0})}" fill="${P.c}"${P.ol}/><path d="${P.org(stadP(14,58,72,36),{amp:1,bumps:12,seed:53,round:0})}" fill="${P.s(.15)}"${P.ol}/><path d="M30 25v26M42 24v28M54 24v28M66 25v26M30 63v26M42 62v28M54 62v28M66 63v26" stroke="${P.o}" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"/>`},
+{k:'ribosome',n:'리보솜',d:'ribosome with large and small subunit on mRNA',c:'#c9a07a',f:P=>`<path d="${P.org([...arcP(50,46,36,180,360,14)],{amp:1.6,bumps:14,seed:61})}" fill="${P.c}"${P.ol}/><path d="${P.E(50,70,30,13,{amp:1.2,bumps:12,seed:62})}" fill="${P.s(.2)}"${P.ol}/>${P.line('M4 62H96','#d9584a',2.6)}`},
+{k:'unfolded',n:'풀린 단백질',d:'unfolded / misfolded polypeptide chain',c:'#5f86b8',f:P=>P.band('M6 60C14 30 26 30 30 52S44 78 52 54S60 22 70 40S84 70 94 44',P.c,4.5)},
+{k:'cell',n:'세포',d:'eukaryotic cell with nucleus',c:'#cdebea',f:P=>`<path d="${P.E(50,50,45,37,{amp:1.1,bumps:7,seed:71})}" fill="${P.c}"${P.ol}/><path d="${P.E(27,60,8,4.5,{amp:.4,bumps:5,seed:72})}" fill="${P.s(-.12)}"/><circle cx="33" cy="34" r="3" fill="${P.s(-.15)}"/><circle cx="40" cy="72" r="2.5" fill="${P.s(-.15)}"/><circle cx="78" cy="66" r="3" fill="${P.s(-.15)}"/><path d="${P.E(58,47,16,15,{amp:.8,bumps:6,seed:73})}" fill="${P.s(-.18)}"${P.ol}/><circle cx="62" cy="44" r="5" fill="${P.s(-.38)}"/>`},
+{k:'bacterium',n:'세균',d:'rod-shaped bacterium with flagella (e.g. E. coli)',c:'#a8d39a',v:[100,60],f:P=>`${P.line('M82 25q5 -6 9 -2t8 -3M82 35q5 6 9 2t8 3',P.o,1.6)}<path d="${P.org(stadP(4,10,78,40),{amp:.7,bumps:7,seed:81,round:0})}" fill="${P.c}"${P.ol}/>${P.line('M22 31q5 -6 10 0t10 0t10 0t10 0',P.s(-.3),1.8)}`},
+{k:'phage',n:'박테리오파지',d:'tailed bacteriophage (icosahedral head, tail, legs)',c:'#a99bd6',f:P=>`${P.line('M40 79 28 96M46 79 40 96M54 79 60 96M60 79 72 96',P.o,2.2)}<rect x="45" y="42" width="10" height="33" rx="2" fill="${P.s(.25)}"${P.ol}/><path d="M45 50h10M45 57h10M45 64h10M45 71h10" stroke="${P.o}" stroke-opacity=".5" stroke-width="1.1"/><rect x="37" y="74" width="26" height="6" rx="2.5" fill="${P.d}"${P.ol}/><path d="${P.org([[50,4],[67.3,14],[67.3,34],[50,44],[32.7,34],[32.7,14]],{amp:.5,bumps:9,seed:91,round:1})}" fill="${P.c}"${P.ol}/>`},
+{k:'virus',n:'바이러스',d:'enveloped spherical virus with spike proteins',c:'#eaa070',f:P=>{let s='',h='';for(let i=0;i<12;i++){const a=i/12*Math.PI*2+.13,x1=50+30*Math.cos(a),y1=50+30*Math.sin(a),x2=50+40*Math.cos(a),y2=50+40*Math.sin(a);s+=`M${r2(x1)} ${r2(y1)}L${r2(x2)} ${r2(y2)}`;h+=`<path d="${P.E(r2(x2),r2(y2),4.8,4.2,{amp:.5,bumps:5,seed:100+i},a*57.3)}" fill="${P.s(-.12)}"${P.ol}/>`}return`<path d="${s}" stroke="${P.o}" stroke-width="2"/>${h}<path d="${P.E(50,50,30,30,{amp:1,bumps:11,seed:99})}" fill="${P.c}"${P.ol}/>`}},
+{k:'nucleus',n:'핵',d:'cell nucleus with dashed (porous) envelope and nucleolus',c:'#dccdf0',f:P=>{return`<path d="${P.E(50,50,43,43,{amp:.9,bumps:8,seed:111})}" fill="${P.c}" stroke="${P.s(-.25)}" stroke-width="3" stroke-dasharray="8 3"/>${P.line('M24 58q6-6 12 0t12 0M30 70q5-5 10 0t10 0M60 66q5-5 10 0',P.s(-.25),1.8)}<path d="${P.E(58,42,11,10,{amp:.7,bumps:6,seed:112})}" fill="${P.s(-.35)}"/>`}},
+{k:'mito',n:'미토콘드리아',d:'mitochondrion with cristae',c:'#e8957f',v:[100,60],f:P=>`<path d="${P.E(50,30,46,26,{amp:.9,bumps:9,seed:121})}" fill="${P.c}"${P.ol}/><path d="${P.E(50,30,40,20,{amp:.6,bumps:8,seed:122})}" fill="${P.s(-.12)}"/>${P.line('M13 30C18 17 21 43 27 30S37 17 43 30S53 43 59 30S69 17 75 30S84 42 87 30',P.s(.45),3)}`},
+{k:'membrane',n:'세포막 (지질 이중층)',d:'lipid bilayer membrane segment (wide, horizontal)',c:'#e7c35a',v:[200,60],f:P=>{let t='',h='';for(let i=0;i<17;i++){const x=6+12*i;t+=`M${x-2} 13V27M${x+2} 13V27M${x-2} 47V33M${x+2} 47V33`;h+=`<circle cx="${x}" cy="8" r="5.4" fill="${P.c}"${P.ol}/><circle cx="${x}" cy="52" r="5.4" fill="${P.c}"${P.ol}/>`}return`<path d="${t}" stroke="${P.s(-.3)}" stroke-width="1.2" stroke-linecap="round"/>${h}`}},
+{k:'memprotein',n:'막단백질',d:'transmembrane protein (helix bundle) in a membrane band',c:'#8f86c9',f:P=>{let h='';for(let x=4;x<=96;x+=8)h+=`<circle cx="${x}" cy="35" r="3.2" fill="#e7c35a"/><circle cx="${x}" cy="65" r="3.2" fill="#e7c35a"/>`;return`<rect x="0" y="35" width="100" height="30" fill="#f6e7b9"/>${h}<path d="${P.org(stadP(14,29,72,13).map(([x,y])=>[y,x]),{amp:.6,bumps:8,seed:131,round:0})}" fill="${P.c}"${P.ol}/><path d="${P.org(stadP(14,58,72,13).map(([x,y])=>[y,x]),{amp:.6,bumps:8,seed:132,round:0})}" fill="${P.c}"${P.ol}/><path d="${P.org(stadP(9,43.5,82,13).map(([x,y])=>[y,x]),{amp:.6,bumps:9,seed:133,round:0})}" fill="${P.s(.15)}"${P.ol}/>`}},
+{k:'dna',n:'DNA 이중나선',d:'double-stranded DNA helix with base-pair rungs (wide, horizontal)',c:'#3b4a6b',v:[200,60],f:P=>{let a='',b='',r='';for(let x=4;x<=196;x+=2){const t=(x-4)/192*Math.PI*5,y1=30+20*Math.sin(t),y2=30-20*Math.sin(t);a+=(x===4?'M':'L')+x+' '+y1.toFixed(1)+' ';b+=(x===4?'M':'L')+x+' '+y2.toFixed(1)+' ';if(x%6===4&&Math.abs(y1-y2)>6)r+=`M${x} ${y1.toFixed(1)}V${y2.toFixed(1)}`}return`<path d="${r}" stroke="${P.s(.55)}" stroke-width="2"/>`+P.line(b,P.s(.25),3)+P.line(a,P.c,3)}},
+{k:'rna',n:'RNA 가닥',d:'single-stranded RNA / guide strand with bases (wide, horizontal)',c:'#d9584a',v:[200,40],f:P=>{let p='',t='';for(let x=4;x<=196;x+=2){const y=14+8*Math.sin((x-4)/192*Math.PI*4);p+=(x===4?'M':'L')+x+' '+y.toFixed(1)+' ';if(x%8===4)t+=`M${x} ${(y+3).toFixed(1)}V${(y+11).toFixed(1)}`}return`<path d="${t}" stroke="${P.s(-.3)}" stroke-width="1.8" stroke-linecap="round"/>`+P.line(p,P.c,3.2)}},
+{k:'plasmid',n:'플라스미드',d:'circular plasmid with gene arrows',c:'#d9584a',f:P=>`<circle cx="50" cy="50" r="34" fill="none" stroke="${METAL}" stroke-width="8.6"/><circle cx="50" cy="50" r="34" fill="none" stroke="#dde3e6" stroke-width="6"/><path d="M50 16A34 34 0 0 1 80 35" fill="none" stroke="${P.o}" stroke-width="8.6"/><path d="M50 16A34 34 0 0 1 80 35" fill="none" stroke="${P.c}" stroke-width="6"/><polygon points="73,35 91,33 84,51" fill="${P.c}"${P.ol}/><path d="M25 73A34 34 0 0 1 16.5 50" fill="none" stroke="${P.O('#5f86b8')}" stroke-width="8.6"/><path d="M25 73A34 34 0 0 1 16.5 50" fill="none" stroke="#5f86b8" stroke-width="6"/><rect x="44" y="79" width="12" height="10" rx="2" fill="#e7c35a"${P.olc('#e7c35a')}/>`},
+{k:'antibody',n:'항체',d:'Y-shaped antibody (IgG)',c:'#5f86b8',f:P=>P.band('M50 94V54M50 54 24 18M50 54 76 18',P.c,9)+P.band('M39 62 15 30M61 62 85 30',P.s(.35),5.5)},
+{k:'molecule',n:'저분자 화합물',d:'small molecule / ligand, ball-and-stick',c:'#6b7680',f:P=>{const A=[[50,24,P.c],[72.5,37,P.c],[72.5,63,P.c],[50,76,P.c],[27.5,63,'#4a6fc4'],[27.5,37,P.c],[50,7,'#d9584a'],[88,72,'#d9584a']];return P.line('M50 24L72.5 37L72.5 63L50 76L27.5 63L27.5 37Z M50 24V7M72.5 63L88 72','#9aa4ab',3.5)+A.map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="${y===7||x===88?6:7.5}" fill="${c}"${P.olc(c)}/>`).join('')}},
+{k:'sphere',n:'구 (분자·입자)',d:'simple round particle for ions, particles, generic molecules',c:'#5f86b8',f:P=>`<path d="${P.E(50,50,40,40,{amp:.7,bumps:9,seed:141})}" fill="${P.c}"${P.ol}/>`},
+{k:'tube',n:'마이크로튜브',d:'microcentrifuge (Eppendorf) tube with coloured sample',c:'#d9584a',f:P=>`${P.line('M70 17q12 0 12-12',METAL,2.2)}<path d="M34 22H66L62 68Q50 98 38 68Z" fill="${GLASS}" stroke="${METAL}" stroke-width="1.6" stroke-linejoin="round"/><path d="M36 50H64L62 68Q50 95 38 68Z" fill="${P.c}"/><rect x="30" y="12" width="40" height="10" rx="3" fill="#d6dde1" stroke="${METAL}" stroke-width="1.6"/>`},
+{k:'petri',n:'페트리 접시',d:'petri dish with bacterial colonies',c:'#e7c35a',f:P=>`<ellipse cx="50" cy="58" rx="45" ry="28" fill="${GLASS}" stroke="${METAL}" stroke-width="1.6"/><ellipse cx="50" cy="56" rx="38" ry="22" fill="${P.s(.55)}"/>`+[[34,52,4],[52,46,3],[64,60,4.5],[44,64,3],[72,50,2.6],[28,62,2.6],[56,68,2.2]].map(([x,y,r],i)=>`<path d="${P.E(x,y,r,r,{amp:.3,bumps:5,seed:150+i})}" fill="${P.c}"${P.ol}/>`).join('')},
+{k:'flask',n:'삼각 플라스크',d:'Erlenmeyer flask with culture',c:'#8cc084',f:P=>`<path d="M24 70H76L86 88Q88 94 80 94H20Q12 94 14 88Z" fill="${P.c}"/><path d="M40 8H60V36L86 88Q88 94 80 94H20Q12 94 14 88L40 36Z" fill="${GLASS}" fill-opacity=".4" stroke="${METAL}" stroke-width="2" stroke-linejoin="round"/>${P.line('M36 8H64',METAL,3.5)}`},
+{k:'pipette',n:'피펫',d:'micropipette',c:'#5f86b8',f:P=>`<rect x="45" y="1" width="10" height="12" rx="2.5" fill="${P.d}"${P.ol}/><rect x="39" y="12" width="22" height="45" rx="8" fill="${P.c}"${P.ol}/><rect x="45" y="20" width="10" height="12" rx="2" fill="${P.s(.55)}"/><path d="M45 56H55L52 97H48Z" fill="${GLASS}" stroke="${METAL}" stroke-width="1.5" stroke-linejoin="round"/>`},
+{k:'gel',n:'겔 (SDS-PAGE)',d:'electrophoresis gel with lanes and bands',c:'#3b4a6b',v:[80,100],f:P=>{const B=[[0,22,1],[0,40,.9],[0,58,.8],[0,74,.7],[1,30,.9],[1,52,.6],[2,30,.5],[2,46,1],[2,66,.7],[3,52,.9]];let s='';for(let i=0;i<4;i++)s+=`<rect x="${12+i*15}" y="8" width="10" height="5" rx="1" fill="${P.c}" opacity=".6"/>`;B.forEach(([i,y,o])=>s+=`<rect x="${11+i*15}" y="${y}" width="12" height="3.6" rx="1.6" fill="${P.c}" opacity="${o}"/>`);return`<rect x="4" y="4" width="72" height="92" rx="3" fill="${P.s(.85)}"${P.ol}/>${s}`}},
+{k:'microscope',n:'현미경',d:'light microscope',c:'#6b7680',f:P=>`<rect x="18" y="84" width="64" height="11" rx="4" fill="${P.c}"${P.ol}/>${P.band('M66 84V58Q66 38 50 30',P.c,6.5)}<rect x="34" y="6" width="14" height="30" rx="3" fill="${P.s(.45)}"${P.ol} transform="rotate(-22 41 21)"/><rect x="38" y="40" width="10" height="15" rx="2" fill="${P.s(.4)}"${P.ol}/><rect x="20" y="59" width="48" height="6" rx="2" fill="${P.c}"${P.ol}/>`},
+{k:'grid',n:'Cryo-EM 그리드',d:'cryo-EM / cryo-ET grid with square mesh',c:'#c9a24e',f:P=>{let h='';for(let x=22;x<=74;x+=8)for(let y=22;y<=74;y+=8)if(Math.hypot(x+3-50,y+3-50)<31)h+=`<rect x="${x}" y="${y}" width="6" height="6" rx="1" fill="#e7f1f6"/>`;return`<circle cx="50" cy="50" r="45" fill="${P.c}"${P.ol}/><circle cx="50" cy="50" r="35" fill="${P.s(-.1)}"/>${h}`}},
+{k:'flame',n:'열 (스트레스)',d:'flame symbol for heat / heat stress',c:'#e5603f',f:P=>`<path d="M50 6C62 26 82 40 78 64C76 84 62 94 50 94C36 94 22 84 22 64C22 46 38 40 40 22C46 34 50 34 50 6Z" fill="${P.c}"${P.ol}/><path d="M50 46C58 56 64 66 62 76C60 86 54 90 50 90C44 90 38 86 38 76C38 66 46 60 50 46Z" fill="#f4c25a"/>`},
+{k:'scissors',n:'가위 (절단)',d:'scissors symbol for cleavage / cutting',c:'#d9584a',f:P=>P.band('M40 66 78 8','#c4cbd0',5)+P.band('M60 66 22 8','#c4cbd0',5)+`<circle cx="50" cy="52" r="2.6" fill="${METAL}"/>`+P.band('M32 64a12 12 0 1 0 0.01 0Z',P.c,4.5)+P.band('M68 64a12 12 0 1 0 0.01 0Z',P.c,4.5)},
+{k:'mouse',n:'실험쥐',d:'laboratory mouse',c:'#c9c9c9',f:P=>`${P.line('M88 66q8 0 6 10','#e3a5a8',2)}<path d="M20 70C20 46 44 36 64 40C80 43 90 54 88 68C86 74 80 76 74 76H28C22 76 20 74 20 70Z" fill="${P.c}"${P.ol}/><path d="M8 64C8 54 18 48 28 50L32 66Z" fill="${P.c}"${P.ol}/><circle cx="30" cy="44" r="9" fill="${P.c}"${P.ol}/><circle cx="30" cy="44" r="5.5" fill="#f2b8bb"/><circle cx="17" cy="57" r="2.2" fill="#121212"/><circle cx="6" cy="64" r="2.5" fill="#e3878b"/>`}
+];
+// ---- 논문 스타일 (AMC, Nature 2026): smooth outlines, thin near-black ink, saturated domain colours ----
+let PK='#1f1f1f';const DC={N:'#e8364e',PAZ:'#f4a174',L1:'#f2b630',MID:'#ec5ca8',PIWI:'#f39af0',L2:'#9b7fe0',H90I:'#2f86dc',H90II:'#86def5',P23:'#45d14f',GUIDE:'#aee9cc',PASS:'#4766c9',H70:'#f0a21e',RIB:'#bdbdbd'};
+// colour themes: one palette for a whole figure. Switching remaps every layer colour that belongs to the old palette.
+const THEMES={
+ paper:{label:'논문 원색 (Nature 2026 AMC)',ink:'#1f1f1f',N:'#e8364e',PAZ:'#f4a174',L1:'#f2b630',MID:'#ec5ca8',PIWI:'#f39af0',L2:'#9b7fe0',H90I:'#2f86dc',H90II:'#86def5',P23:'#45d14f',GUIDE:'#aee9cc',PASS:'#4766c9',H70:'#f0a21e',RIB:'#bdbdbd',AGO:'#fbe3f6',UNF:'#ec8fe6',
+  tint:{N:'#fbd0d6',PAZ:'#fde0cf',L1:'#fbe8b8',MID:'#fbd3e7',PIWI:'#fbe3f6'}},
+ pastel:{label:'파스텔 (핀터레스트풍)',ink:'#3b3a3c',N:'#f2a7b5',PAZ:'#f9c89b',L1:'#f6df8f',MID:'#c3b1e1',PIWI:'#a7cfe8',L2:'#d8bfa6',H90I:'#88c9bf',H90II:'#cbe9e2',P23:'#b8dca0',GUIDE:'#e8888c',PASS:'#6f8fc4',H70:'#dba65c',RIB:'#d6d0ca',AGO:'#f6e3ec',UNF:'#e3a6c8',
+  tint:{N:'#fbe3e8',PAZ:'#fdeedd',L1:'#fcf3d2',MID:'#ece5f6',PIWI:'#e3f0f8'}}
+};
+const PAL_KEYS=['N','PAZ','L1','MID','PIWI','L2','H90I','H90II','P23','GUIDE','PASS','H70','RIB','AGO'];
+let THEME='paper',PAPER_PAL=[];
+const palOf=t=>[...PAL_KEYS.map(k=>THEMES[t][k]),THEMES[t].ink];
+function themeMap(a,b){const A=THEMES[a],B=THEMES[b],m={};for(const k of [...PAL_KEYS,'UNF'])m[A[k]]=B[k];for(const k in A.tint)m[A.tint[k]]=B.tint[k];m[A.ink]=B.ink;return m}
+function useTheme(t){if(!THEMES[t])t='paper';const m=themeMap(THEME,t);for(const ic of ICONS)if(m[ic.c])ic.c=m[ic.c];THEME=t;for(const k of [...PAL_KEYS,'UNF'])DC[k]=THEMES[t][k];PK=THEMES[t].ink;PAPER_PAL=palOf(t);ORG.clear();return m}
+const pS=(P,col,d)=>`<path d="${d}" fill="${col}"${P.olc(col)}/>`;
+const pB=(P,col,pts,seed,round=3)=>P.org(pts,{amp:1.3,bumps:9,seed,round});
+const pE=(P,cx,cy,rx,ry,seed,rot=0)=>{const q=mul(seed*7919+3),a2=q()*6.283,a3=q()*6.283,a1=q()*6.283,k2=.08+.06*q(),k3=.05+.04*q(),k1=.03*q(),c=Math.cos(rot*Math.PI/180),sn=Math.sin(rot*Math.PI/180);const pts=Array.from({length:36},(_,i)=>{const t=i/36*6.283,f=1+k1*Math.sin(t+a1)+k2*Math.sin(2*t+a2)+k3*Math.sin(3*t+a3),x=rx*f*Math.cos(t),y=ry*f*Math.sin(t);return[cx+x*c-y*sn,cy+x*sn+y*c]});return P.org(pts,{amp:1.3,bumps:9,seed,round:0})};
+const pBand=(P,d,col,w)=>`<g><path d="${d}" fill="none" stroke="${P.O(col)}" stroke-width="${r2(w+2*LW)}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+const helix=(x0,x1,yc,amp,turns,ph)=>{let d='';for(let x=x0;x<=x1+.01;x+=2){const y=yc+amp*Math.sin((x-x0)/(x1-x0)*turns*2*Math.PI+ph);d+=(x===x0?'M':'L')+r2(x)+' '+r2(y)+' '}return d};
+const PAPER_ICONS=[
+{k:'amc_risc',p:1,n:'성숙 RISC (AGO + 가이드)',d:'mature RISC: closed Argonaute as four smooth domain blobs (N crimson, PIWI pink = fill, MID magenta, PAZ orange) holding a mint guide strand',c:DC.PIWI,f:P=>pS(P,P.c,pE(P,68,34,24,23,301,10))+pS(P,DC.N,pE(P,31,32,23,20,302,-15))+pS(P,DC.MID,pE(P,68,70,19,22,303,-20))+pS(P,DC.PAZ,pE(P,30,68,19,16,304,12))+pBand(P,'M14 74C28 60 38 76 52 62S72 50 88 60',DC.GUIDE,4)},
+{k:'amc_ago_open',p:1,n:'AGO 도메인 (분리된 열린형)',d:'open Argonaute in the maturation complex: N, PAZ, PIWI (fill), MID drawn as separate smooth blobs, connected by a yellow L1 linker',c:DC.PIWI,f:P=>pBand(P,'M44 46C56 40 62 52 70 46S80 36 84 40',DC.L1,2.6)+pS(P,DC.PAZ,pE(P,22,22,15,13,311,-10))+pS(P,P.c,pE(P,34,50,21,19,312,8))+pS(P,DC.MID,pE(P,30,78,16,17,313,-15))+pS(P,DC.N,pE(P,82,42,15,13,314,20))},
+{k:'amc_hsp90',p:1,n:'HSP90 이량체 (닫힌형, X자 교차)',d:'closed HSP90 dimer: two long protomers crossing in an X, each with a wide lobe at both ends; protomer I (fill colour) runs top-right to bottom-left behind, protomer II light cyan runs top-left to bottom-right in front',c:DC.H90I,v:[80,100],f:P=>{const II=[[6,20],[14,5],[32,1],[46,8],[49,24],[44,38],[50,54],[62,68],[72,84],[66,97],[46,99],[34,88],[30,70],[22,50],[8,34]];return pS(P,P.c,pB(P,0,II.map(([x,y])=>[80-x,y]),321))+pS(P,DC.H90II,pB(P,0,II,322))}},
+{k:'amc_domainmap',p:1,n:'AGO 도메인 지도 (선형)',d:'linear domain organisation as in Fig. 1l of the paper: thin black backbone line with N, L1, PAZ, L2, MID, PIWI boxes in domain colours (add labels and residue numbers as text layers)',c:DC.PIWI,v:[200,24],f:P=>{const D=[[10,30,DC.N],[30,46,DC.L1],[46,84,DC.PAZ],[84,100,DC.L2],[100,132,DC.MID],[132,188,P.c]];return`<path d="M2 12H198" stroke="${PK}" stroke-width="1.6"/>`+D.map(([x0,x1,c])=>`<rect x="${x0}" y="5" width="${x1-x0}" height="14" rx="1.5" fill="${c}" stroke="${PK}" stroke-width=".7"/>`).join('')}},
+{k:'amc_hsp90_free',p:1,n:'HSP90 (열린형, 단독)',d:'free open HSP90 dimer: two boomerang-shaped protomers meeting at the bottom, light cyan and blue (fill)',c:DC.H90I,v:[100,60],f:P=>pS(P,DC.H90II,pB(P,0,[[4,16],[14,6],[30,14],[52,34],[52,48],[40,50],[12,30]],331,2))+pS(P,P.c,pB(P,0,[[44,40],[64,24],[84,10],[96,16],[92,30],[66,48],[50,54]],332,2))},
+{k:'amc_p23',p:1,n:'p23 (꼬리 포함)',d:'p23 co-chaperone: smooth green globule with a long flexible C-terminal tail',c:DC.P23,f:P=>pBand(P,'M44 52C46 66 56 66 58 78S72 90 84 88',P.c,2.6)+pS(P,P.c,pE(P,36,30,20,25,341,-25))},
+{k:'amc_hsp70',p:1,n:'HSP70',d:'HSP70 chaperone: one smooth orange ellipse',c:DC.H70,v:[100,70],f:P=>pS(P,P.c,pE(P,50,35,42,27,353))},
+{k:'amc_ribosome',p:1,n:'리보솜 (회색)',d:'ribosome: large subunit dome on top of a slightly smaller small subunit; put amc_unfolded above it for a newly translated chain',c:DC.RIB,f:P=>pS(P,P.s(-.12),pE(P,50,66,36,22,351))+pS(P,P.c,P.org([...arcP(50,52,40,180,360,14),[90,54],[10,54]],{amp:1.3,bumps:9,seed:352,round:2}))},
+{k:'amc_unfolded',p:1,n:'번역된 AGO (풀린 사슬)',d:'newly translated, unfolded Argonaute: thin pink tangled scribble of loops',c:'#ec8fe6',f:P=>P.line('M14 70C6 50 22 30 40 34S60 64 44 70S20 46 36 26S70 10 76 30S58 66 46 54S54 22 70 22S94 46 80 62S50 86 34 78S16 60 30 52',P.c,2.4)},
+{k:'amc_complex',p:1,n:'AMC (간단 아이콘)',d:'compact AGO maturation complex icon: large pale pink AGO lobe, blue and cyan HSP90 lobes, small green p23 dot',c:'#fbe3f6',f:P=>pS(P,P.c,pB(P,0,[[10,46],[22,22],[46,18],[52,50],[46,84],[22,84]],361))+pS(P,DC.H90I,pB(P,0,[[44,20],[66,10],[86,22],[84,46],[54,50]],362))+pS(P,DC.H90II,pB(P,0,[[52,50],[84,46],[88,72],[70,86],[50,80]],363))+pS(P,DC.P23,P.E(86,30,6,6,{amp:0}))},
+{k:'amc_duplex',p:1,n:'RNA 이중가닥 (꼬인 리본)',d:'small RNA duplex as two twisted ribbons: passenger strand blue (fill), guide strand mint',c:DC.PASS,v:[200,60],f:P=>pBand(P,helix(8,192,30,16,2.5,0),P.c,6)+pBand(P,helix(8,192,30,16,2.5,Math.PI),DC.GUIDE,6)},
+{k:'amc_ladder',p:1,n:'RNA 이중가닥 (사다리형)',d:'schematic small RNA duplex: mint guide bar on top with a 2-nt overhang, blue passenger bar below, thin black base-pair rungs',c:DC.PASS,v:[200,50],f:P=>{let r='';for(let x=24;x<=176;x+=8)r+=`M${x} 18V32`;return`<path d="${r}" stroke="${PK}" stroke-width="1.4"/><rect x="18" y="8" width="174" height="8" rx="4" fill="${DC.GUIDE}"/><rect x="8" y="34" width="174" height="8" rx="4" fill="${P.c}"/>`}},
+{k:'amc_ssrna',p:1,n:'단일가닥 RNA (방출)',d:'single RNA strand as a wavy ribbon, e.g. the ejected passenger strand',c:DC.PASS,v:[100,60],f:P=>pBand(P,'M8 14C20 10 22 40 36 42S48 14 62 16S76 46 92 48',P.c,5)},
+{k:'amc_tube',p:1,n:'튜브 (선 스타일)',d:'line-art microcentrifuge tube: white body, thin black outline, sample with small blue and white beads',c:'#4f8fe0',f:P=>{const B=[[46,50],[54,52],[50,57],[44,60],[56,60],[50,65],[47,70],[53,70]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="2.3" fill="${i%2?'#fff':P.c}" stroke="${PK}" stroke-width=".8"/>`).join('');return`<path d="M30 16H70" stroke="${PK}" stroke-width="1.4" stroke-linecap="round"/><path d="M28 12H72L70 18H30Z" fill="#fff" stroke="${PK}" stroke-width="1.3" stroke-linejoin="round"/><path d="M36 18H64L61 66Q50 98 39 66Z" fill="#fff" stroke="${PK}" stroke-width="1.4" stroke-linejoin="round"/>${B}`}},
+{k:'amc_column',p:1,n:'SEC 컬럼',d:'size-exclusion chromatography column: tall white tube with red end caps',c:'#d9455a',v:[40,100],f:P=>`<rect x="12" y="10" width="16" height="80" fill="#fff" stroke="${PK}" stroke-width="1.3"/><rect x="6" y="2" width="28" height="12" rx="4" fill="${P.c}" stroke="${PK}" stroke-width="1.3"/><rect x="6" y="86" width="28" height="12" rx="4" fill="${P.c}" stroke="${PK}" stroke-width="1.3"/>`},
+{k:'amc_plasmid',p:1,n:'플라스미드 (선 스타일)',d:'line-art plasmid: grey ring with a coloured insert segment',c:DC.N,f:P=>`<circle cx="50" cy="50" r="32" fill="none" stroke="${PK}" stroke-width="9.4"/><circle cx="50" cy="50" r="32" fill="none" stroke="#d9d9d9" stroke-width="7"/><path d="M50 18A32 32 0 0 1 80 39" fill="none" stroke="${PK}" stroke-width="9.4"/><path d="M50 18A32 32 0 0 1 80 39" fill="none" stroke="${P.c}" stroke-width="7"/>`},
+{k:'amc_wiggle',p:1,n:'유연성 표시 (( ))',d:'motion marks: two pairs of short curved strokes showing a flexible, mobile domain',c:PK,v:[100,60],f:P=>P.line('M14 12Q4 30 14 48M24 18Q17 30 24 42M86 12Q96 30 86 48M76 18Q83 30 76 42',P.c,2.4)}
+];
+// long-A pAgo, classic bilobed layout: N–PAZ lobe on top, MID–PIWI lobe below, nucleic-acid channel between them opening to the right
+const PAGO={PIWI:[[24,65],[34,58],[52,57.5],[72,58],[88,61],[93,72],[80,85],[50,87],[30,82]],PAZ:[[12,34],[24,18],[50,10],[76,12],[88,22],[84,32],[70,40],[46,43],[22,44]]};
+const pagoIcon=(P,mid)=>{const pk=(x,y,col)=>`<ellipse cx="${x}" cy="${y}" rx="3.4" ry="2.6" fill="${sh(col,-.3)}"/>`;
+ return pS(P,P.c,P.org(PAGO.PIWI,{amp:1.3,bumps:9,seed:381,round:3}))+pS(P,DC.MID,pE(P,18,60,13,15,382,-8))+pk(28,56,DC.MID)
+ +pBand(P,"M13 40C10 43 9 46 10 49",DC.L2,2.4)+pBand(P,"M92 32C94 28 93 25 89 21",DC.L1,2.4)
+ +(mid.back||"")+pS(P,DC.PAZ,P.org(PAGO.PAZ,{amp:1.3,bumps:9,seed:383,round:3}))+pk(68,41,DC.PAZ)+pS(P,DC.N,pE(P,85,37,10,9,384,15))+(mid.front||"")};
+const pBadge=(x,y)=>`<g><circle cx="${x}" cy="${y}" r="3.6" fill="#fff" stroke="${PK}" stroke-width=".8"/><text x="${x}" y="${y+1.9}" font-family="Arial, Helvetica, sans-serif" font-size="5.2" font-weight="700" text-anchor="middle" fill="${PK}">P</text></g>`;
+const PAGO_ICONS=[
+{k:"pago_apo",p:1,n:"Long-A pAgo (apo, 빈 상태)",d:"long-A prokaryotic Argonaute, apo: PAZ (orange) on top, N (red) at the upper right, MID (magenta) at the lower left, PIWI (fill colour) along the bottom; empty MID and PAZ pockets and an empty channel opening to the right; short L1 (yellow) and L2 (purple) linkers",c:DC.PIWI,v:[100,90],f:P=>pagoIcon(P,{})},
+{k:"pago_guide",p:1,n:"Long-A pAgo + 가이드 (binary)",d:"long-A pAgo bound to a guide (binary complex): the guide (mint) runs from the MID pocket (5′ end, P badge) through the channel to the PAZ pocket (3′ end)",c:DC.PIWI,v:[100,90],f:P=>pagoIcon(P,{front:pBand(P,"M28 56C31 50 38 48.5 48 48.5S62 47 68 41.5",DC.GUIDE,2.4)+pBadge(28,56)})},
+{k:"pago_ternary",p:1,n:"Long-A pAgo + 가이드·타겟 (ternary)",d:"long-A pAgo with guide and target (ternary complex): guide (mint, 5′ in MID with P badge, g1 unpaired, 3′ released from PAZ) pairs with the target (blue) as a short duplex in the channel; the target leaves through the right opening",c:DC.PIWI,v:[100,90],f:P=>{let r="";for(let x=38;x<=74;x+=4.5)r+=`M${x} 49V51`;let r2="";for(let x=38;x<=74;x+=4.5)r2+=`M${x} 51V53`;
+ return pagoIcon(P,{front:`<path d="${r}" stroke="${DC.GUIDE}" stroke-width="1.8"/><path d="${r2}" stroke="${DC.PASS}" stroke-width="1.8"/>`+pBand(P,"M33 54.5H90",DC.PASS,2.4)+`<path d="M89 51.1L96 54.5L89 57.9Z" fill="${DC.PASS}" stroke="${PK}" stroke-width=".7" stroke-linejoin="round"/>`+pBand(P,"M28 56C29 51 31 47 36 47H76",DC.GUIDE,2.4)+pBadge(28,56)})}}
+];
+ICONS.unshift(...PAPER_ICONS,...PAGO_ICONS);
+const ICON=Object.fromEntries(ICONS.map(i=>[i.k,i]));
+useTheme('paper');
+const iv=k=>ICON[k].v||[100,100];
+// hand-inked look (paper style): every outlined filled shape gets a thin ink stroke, an offset ink underlay
+// (uneven, brush-like line weight) and, if shade, a soft radial fill (lighter centre, no highlight)
+function inkify(m,pre,shade,K){let n=0;return m.replace(/<(path|circle|ellipse|rect|polygon)\b([^>]*?)\/>/g,(all,tag,at)=>{
+ const fm=at.match(/\sfill="(#[0-9a-fA-F]{3,8})"/);if(!fm||!/\sstroke="/.test(at)||/\sstroke="none"/.test(at))return all;
+ const c=fm[1],plain=!/fill-opacity|\sopacity=|stroke-dasharray/.test(at);let a=at,df='';
+ if(K)a=a.replace(/\sstroke="[^"]*"/,' stroke="'+K+'"').replace(/\sstroke-width="[^"]*"/,' stroke-width="'+LW+'"');
+ if(shade&&plain){const id=pre+'s'+(n++);df='<defs><radialGradient id="'+id+'" cx=".42" cy=".4" r=".75"><stop offset="0" stop-color="'+sh(c,.2)+'"/><stop offset=".6" stop-color="'+c+'"/><stop offset="1" stop-color="'+sh(c,-.06)+'"/></radialGradient></defs>';a=a.replace(/\sfill="#[0-9a-fA-F]{3,8}"/,' fill="url(#'+id+')"')}
+ const u=false?'<g transform="translate(.38 .5)"><'+tag+at.replace(/\sfill="[^"]*"/,' fill="'+K+'"').replace(/\sstroke[-a-z]*="[^"]*"/g,'')+'/></g>':'';
+ return df||u?'<g>'+df+u+'<'+tag+a+'/></g>':'<'+tag+a+'/>'})}
+const defInk=k=>PK,defLump=k=>ICON[k].p?0:30;
+const iconMarkup=(k,c,pre,ink,shade)=>{ink=ink===undefined?defInk(k):ink;const K=ink&&ink!=='auto'?ink:null,sd=shade===undefined?true:shade;const m=ICON[k].f(mkP(c,ink));return K||sd?inkify(m,String(pre||'i').replace(/[^\w-]/g,''),sd,K):m};
+function lumped(L,fn){const o=LUMP,ow=LW;LUMP=(L.lump??defLump(L.key))/100;LW=L.lw??1;try{return fn()}finally{LUMP=o;LW=ow}}
+
+const FONTS=[['Arial','Arial, Helvetica, sans-serif'],['Helvetica','Helvetica, Arial, sans-serif'],['Times New Roman','"Times New Roman", Times, serif'],['Noto Sans KR','"Noto Sans KR", sans-serif'],['Inter','Inter, Arial, sans-serif']];
+const HEADS=[['arrow','화살촉'],['bar','억제 막대 ⊣'],['dot','점'],['ring','흰 고리 (콜아웃)'],['none','없음']];
+const ALIGNS=[['start','왼쪽'],['middle','가운데'],['end','오른쪽']];
+const TYPE_KO={icon:'아이콘',svg:'SVG 도형',image:'이미지',text:'텍스트',rect:'사각형',ellipse:'타원',arrow:'화살표'};
+const PRESETS=[['가로 1200×700',1200,700],['와이드 1600×900',1600,900],['정사각 1000×1000',1000,1000],['A4 가로 1123×794',1123,794],['A4 세로 794×1123',794,1123],['1단 그림 900×600',900,600]];
+
+/* ---------- state ---------- */
+let S={w:1200,h:540,bg:'#ffffff',layers:[]},sel=[],zoom=1,hist=[],fut=[],pending=null,drag=null,snapOn=false,clip=null,sample=null,dl=null;
+const byId=id=>S.layers.find(L=>L.id===id);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const snap=v=>snapOn?Math.round(v/10)*10:Math.round(v*10)/10;
+
+/* ---------- SVG import / sanitize ---------- */
+function inlineCss(root){root.querySelectorAll('style').forEach(st=>{const css=st.textContent.replace(/\/\*[\s\S]*?\*\//g,'');for(const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)){const decl=m[2].trim();if(!decl)continue;m[1].split(',').map(s=>s.trim()).forEach(q=>{if(!/^[.#]?[\w-]+$/.test(q))return;let els;try{els=root.querySelectorAll(q)}catch(e){return}els.forEach(el=>el.setAttribute('style',decl+';'+(el.getAttribute('style')||'')))})}st.remove()})}
+function prefixIds(root){const p='p'+(uid++).toString(36)+'_',map={};const ids=[...root.querySelectorAll('[id]')];if(!ids.length)return;ids.forEach(el=>{const n=p+el.id.replace(/^p[0-9a-z]+_/,'');map[el.id]=n;el.id=n});root.querySelectorAll('*').forEach(el=>[...el.attributes].forEach(a=>{if(a.value.includes('url(#'))el.setAttribute(a.name,a.value.replace(/url\(#([^)]+)\)/g,(m,id)=>map[id]?`url(#${map[id]})`:m))}))}
+const OK_TAGS=new Set('svg g path circle ellipse rect line polyline polygon defs lineargradient radialgradient stop clippath mask title desc text tspan pattern marker'.split(' '));
+const OK_ATTR=/^(id|class|d|x|y|x1|y1|x2|y2|cx|cy|r|rx|ry|fx|fy|width|height|points|transform|viewbox|fill|fill-opacity|fill-rule|stroke|stroke-width|stroke-opacity|stroke-linecap|stroke-linejoin|stroke-dasharray|stroke-dashoffset|stroke-miterlimit|opacity|style|offset|stop-color|stop-opacity|gradientunits|gradienttransform|spreadmethod|clip-path|clip-rule|mask|maskunits|maskcontentunits|clippathunits|patternunits|patterntransform|patterncontentunits|font-family|font-size|font-weight|font-style|text-anchor|dominant-baseline|letter-spacing|display|visibility|vector-effect|paint-order|preserveaspectratio|refx|refy|markerwidth|markerheight|orient|markerunits|marker-start|marker-mid|marker-end|dx|dy|shape-rendering)$/;
+function scrub(root){[...root.querySelectorAll('*')].forEach(el=>{if(el.namespaceURI!==NS||!OK_TAGS.has(el.localName.toLowerCase())){el.remove();return}[...el.attributes].forEach(a=>{if(!OK_ATTR.test(a.name.toLowerCase())||/javascript:|expression\(|@import|url\(\s*['"]?\s*(?!#)/i.test(a.value))el.removeAttribute(a.name)})})}
+function importSVG(src,vb){
+ if(typeof src!=='string'||!src.trim())return null;
+ let s=/<svg[\s>]/i.test(src)?src.slice(src.search(/<svg[\s>]/i)):`<svg xmlns="${NS}" viewBox="${Array.isArray(vb)?vb.join(' '):esc(vb||'0 0 100 100')}">${src}</svg>`;
+ let root=null;
+ try{const d=new DOMParser().parseFromString(s,'image/svg+xml');if(!d.querySelector('parsererror')&&d.documentElement.localName==='svg'){inlineCss(d.documentElement);root=d.documentElement;s=new XMLSerializer().serializeToString(root)}}catch(e){}
+ if(window.DOMPurify){const frag=DOMPurify.sanitize(s,{USE_PROFILES:{svg:true,svgFilters:true},FORBID_TAGS:['style','foreignObject','image','a','script','use','animate','set','animateTransform','animateMotion'],FORBID_ATTR:['href','xlink:href'],RETURN_DOM_FRAGMENT:true});root=frag.querySelector('svg')}
+ if(!root)return null;scrub(root);
+ let v=(root.getAttribute('viewBox')||'').trim().split(/[\s,]+/).map(Number);
+ if(v.length!==4||v.some(n=>!Number.isFinite(n))||v[2]<=0||v[3]<=0){const w=parseFloat(root.getAttribute('width'))||100,h=parseFloat(root.getAttribute('height'))||100;v=[0,0,w,h]}
+ prefixIds(root);
+ const xs=new XMLSerializer();const markup=[...root.childNodes].filter(n=>n.nodeType===1).map(n=>xs.serializeToString(n)).join('');
+ if(!markup)return null;return{markup,vb:v};
+}
+
+/* ---------- layer cleaning ---------- */
+const mt=$('mt');
+function measure(L){const lines=L.text.split('\n');mt.setAttribute('font-family',L.font);mt.setAttribute('font-size',L.size);mt.setAttribute('font-weight',L.weight);mt.setAttribute('font-style',L.italic?'italic':'normal');let w=0;for(const t of lines){mt.textContent=t||' ';try{w=Math.max(w,mt.getComputedTextLength())}catch(e){w=Math.max(w,t.length*L.size*.55)}}if(!w)w=Math.max(...lines.map(t=>t.length))*L.size*.55;L.w=Math.max(4,w);L.h=lines.length*L.size*1.2}
+function clean(o){
+ if(!o||typeof o!=='object')return null;const t=o.type;
+ const b={id:typeof o.id==='string'&&/^[\w-]{1,40}$/.test(o.id)?o.id:nid(),type:t,name:str(o.name,'',80),hide:!!o.hide,lock:!!o.lock,op:num(o.op??o.opacity,1,0,1),rot:num(o.rot,0,-360,360)};if(typeof o.grp==='string'&&/^[\w-]{1,40}$/.test(o.grp))b.grp=o.grp;
+ if(t==='arrow')return{...b,x1:num(o.x1,100),y1:num(o.y1,100),x2:num(o.x2,300),y2:num(o.y2,100),color:col(o.color,'#333333'),sw:num(o.sw,3,.5,40),head:pick(o.head,HEADS.map(h=>h[0]),'arrow'),tail:pick(o.tail,HEADS.map(h=>h[0]),'none'),curve:num(o.curve,0,-3000,3000),dash:!!o.dash,name:b.name||'화살표'};
+ const box={x:num(o.x,100),y:num(o.y,100),w:num(o.w,100,1,20000),h:num(o.h,100,1,20000)};
+ if(t==='icon'){if(!ICON[o.key])return null;let f=col(o.fill,ICON[o.key].c);if(f==='none')f=ICON[o.key].c;return{...b,...box,key:o.key,fill:f,lump:num(o.lump,defLump(o.key),0,150),lw:num(o.lw,1,.2,3),shade:typeof o.shade==='boolean'?o.shade:true,ink:o.ink==='auto'?'auto':col(o.ink,defInk(o.key)),ar:o.ar!==false,name:b.name||ICON[o.key].n}}
+ if(t==='rect'||t==='ellipse')return{...b,...box,fill:col(o.fill,'#e3ecf0'),stroke:col(o.stroke,'none'),sw:num(o.sw,0,0,40),rx:num(o.rx,0,0,2000),dash:!!o.dash,ar:!!o.ar,name:b.name||TYPE_KO[t]};
+ if(t==='text'){const L={...b,...box,text:str(o.text,'텍스트',5000),size:num(o.size,20,4,400),fill:col(o.fill??o.color,'#121212'),weight:(o.weight==700||o.weight==='bold')?700:400,italic:!!o.italic,box:col(o.box,'none'),align:pick(o.align,['start','middle','end'],'start'),font:pick(o.font,FONTS.map(f=>f[1]),FONTS[0][1]),ar:true};if(L.fill==='none')L.fill='#121212';L.name=b.name||L.text.split('\n')[0].slice(0,30);measure(L);return L}
+ if(t==='image'){if(typeof o.href!=='string'||!/^data:image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(o.href))return null;return{...b,...box,href:o.href,ar:o.ar!==false,name:b.name||'이미지'}}
+ if(t==='parts'){if(!Array.isArray(o.parts))return null;const mk=o.parts.slice(0,40).map((p,i)=>partSVG(p,i)).filter(Boolean).join('');const r=mk&&importSVG(mk,[0,0,100,100]);if(!r)return null;return{...b,...box,type:'svg',markup:r.markup,vb:r.vb,ar:o.ar!==false,name:b.name||'사용자 도형'}}
+ if(t==='svg'){const r=importSVG(o.markup,o.vb??o.viewBox);if(!r)return null;return{...b,...box,markup:r.markup,vb:r.vb,ar:o.ar!==false,name:b.name||'SVG'}}
+ return null;
+}
+
+/* ---------- rendering ---------- */
+function arrowParts(L){const{x1,y1,x2,y2}=L,len=Math.hypot(x2-x1,y2-y1)||1,nx=-(y2-y1)/len,ny=(x2-x1)/len,cx=(x1+x2)/2+nx*L.curve,cy=(y1+y2)/2+ny*L.curve;return{cx,cy,nx,ny,a2:Math.atan2(y2-cy,x2-cx),a1:Math.atan2(y1-cy,x1-cx)}}
+function headSVG(type,x,y,a,L){const hs=L.sw*3+6,c=Math.cos(a),s=Math.sin(a);
+ if(type==='arrow'){const bx=x-c*hs,by=y-s*hs,w=hs*.55;return`<polygon points="${r2(x)},${r2(y)} ${r2(bx-s*w)},${r2(by+c*w)} ${r2(bx+s*w)},${r2(by-c*w)}" fill="${L.color}" stroke="${L.color}" stroke-width="${r2(L.sw*.5)}" stroke-linejoin="round"/>`}
+ if(type==='bar'){const w=hs*.75;return`<line x1="${r2(x-s*w)}" y1="${r2(y+c*w)}" x2="${r2(x+s*w)}" y2="${r2(y-c*w)}" stroke="${L.color}" stroke-width="${r2(L.sw*1.3)}" stroke-linecap="round"/>`}
+ if(type==='ring')return`<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(hs*.42)}" fill="none" stroke="#fff" stroke-width="${r2(L.sw*1.1+1)}"/>`;
+ if(type==='dot')return`<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(hs*.38)}" fill="${L.color}"/>`;return''}
+function pillSVG(L){if(!L.box||L.box==='none')return'';const p=L.size*.5,h=L.h+p*1.1,w=Math.max(L.w+2*p,h);return`<rect x="${r2(L.w/2-w/2)}" y="${r2(-p*.55)}" width="${r2(w)}" height="${r2(h)}" rx="${r2(Math.min(h/2,L.size*.75))}" fill="${L.box}" stroke="${sh(L.box,-.38)}" stroke-width="${r2(Math.max(1,L.size*.07))}"/>`}
+function body(L,cvMode){
+ switch(L.type){
+ case'icon':{const v=iv(L.key);return`<g transform="scale(${r2(L.w/v[0]*1e3)/1e3} ${r2(L.h/v[1]*1e3)/1e3})">${lumped(L,()=>iconMarkup(L.key,L.fill,L.id+"-",L.ink,L.shade))}</g>`}
+ case'svg':{const v=L.vb;return`<g transform="scale(${L.w/v[2]} ${L.h/v[3]}) translate(${-v[0]} ${-v[1]})">${L.markup}</g>`}
+ case'image':return`<image href="${L.href}" width="${r2(L.w)}" height="${r2(L.h)}" preserveAspectRatio="none"/>`;
+ case'rect':return`<rect width="${r2(L.w)}" height="${r2(L.h)}" rx="${r2(Math.min(L.rx,L.w/2,L.h/2))}" fill="${L.fill}" stroke="${L.stroke}" stroke-width="${L.sw}"${L.dash?` stroke-dasharray="${L.sw*3} ${L.sw*2}"`:''}/>`;
+ case'ellipse':return`<ellipse cx="${r2(L.w/2)}" cy="${r2(L.h/2)}" rx="${r2(L.w/2)}" ry="${r2(L.h/2)}" fill="${L.fill}" stroke="${L.stroke}" stroke-width="${L.sw}"${L.dash?` stroke-dasharray="${L.sw*3} ${L.sw*2}"`:''}/>`;
+ case'text':{const ax=L.align==='middle'?L.w/2:L.align==='end'?L.w:0;return pillSVG(L)+`<text font-family="${esc(L.font)}" font-size="${L.size}" font-weight="${L.weight}"${L.italic?' font-style="italic"':''} fill="${L.fill}" text-anchor="${L.align}">${L.text.split('\n').map((t,i)=>`<tspan x="${r2(ax)}" y="${r2(L.size*(.9+1.2*i))}">${esc(t)||' '}</tspan>`).join('')}</text>`}
+ case'arrow':{const{cx,cy,a1,a2}=arrowParts(L),hs=L.sw*3+6;let sx=L.x1,sy=L.y1,ex=L.x2,ey=L.y2;if(L.head==='arrow'){ex-=Math.cos(a2)*hs*.8;ey-=Math.sin(a2)*hs*.8}if(L.tail==='arrow'){sx-=Math.cos(a1)*hs*.8;sy-=Math.sin(a1)*hs*.8}
+  const d=L.curve?`M${r2(sx)} ${r2(sy)} Q${r2(cx)} ${r2(cy)} ${r2(ex)} ${r2(ey)}`:`M${r2(sx)} ${r2(sy)} L${r2(ex)} ${r2(ey)}`;
+  return(cvMode?`<path d="${d}" fill="none" stroke="transparent" stroke-width="${Math.max(16,L.sw+12)}"/>`:'')+`<path d="${d}" fill="none" stroke="${L.color}" stroke-width="${L.sw}" stroke-linecap="round"${L.dash?` stroke-dasharray="${L.sw*3} ${L.sw*2.2}"`:''}/>`+headSVG(L.head,L.x2,L.y2,a2,L)+headSVG(L.tail,L.x1,L.y1,a1,L)}
+ }return''}
+function wrap(L,cvMode){
+ const op=L.op<1?` opacity="${L.op}"`:'';
+ const tr=L.type==='arrow'?'':` transform="translate(${r2(L.x)} ${r2(L.y)})${L.rot?` rotate(${L.rot} ${r2(L.w/2)} ${r2(L.h/2)})`:''}"`;
+ if(cvMode)return`<g data-id="${L.id}"${L.lock?' class="lk"':''}${L.hide?' display="none"':''}${tr}${op}>${boxHit(L)?`<rect width="${r2(L.w)}" height="${r2(L.h)}" fill="transparent"/>`:''}${body(L,true)}</g>`;
+ return`<g id="${esc(L.id)}" inkscape:groupmode="layer" inkscape:label="${esc(L.name||TYPE_KO[L.type])}"${L.hide?' style="display:none"':''}${L.lock?' sodipodi:insensitive="true"':''}${tr}${op}>${body(L,false)}</g>`;
+}
+function boxHit(L){if(L.type==='text')return!L.box||L.box==='none';if(L.type==='icon'){const v=iv(L.key);return v[0]/v[1]>2.5}return false}
+const cv=$('cv'),lay=$('lay'),ov=$('ov');
+function drawL(L){const el=lay.querySelector(`[data-id="${L.id}"]`);if(!el){drawAll();return}const g=document.createElementNS(NS,'g');g.innerHTML=wrap(L,true);el.replaceWith(g.firstChild)}
+function drawAll(){cv.setAttribute('viewBox',`0 0 ${S.w} ${S.h}`);const bg=$('bg');bg.setAttribute('width',S.w);bg.setAttribute('height',S.h);bg.setAttribute('fill',S.bg);lay.innerHTML=S.layers.map(L=>wrap(L,true)).join('');applyZoom()}
+function bbox(L){if(L.type==='arrow'){const{cx,cy}=arrowParts(L),ax=(L.x1+L.x2)/2*.5+cx*.5,ay=(L.y1+L.y2)/2*.5+cy*.5,xs=[L.x1,L.x2,ax],ys=[L.y1,L.y2,ay];const x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y}}return{x:L.x,y:L.y,w:L.w,h:L.h}}
+function visBox(Ls){const inv=lay.getScreenCTM().inverse();let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;for(const L of Ls){const el=lay.querySelector(`[data-id="${L.id}"]`);if(!el||L.hide)continue;let b;try{b=el.getBBox()}catch(e){continue}if(!b.width&&!b.height)continue;const m=inv.multiply(el.getScreenCTM());for(const[px,py]of[[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]]){const q=new DOMPoint(px,py).matrixTransform(m);x0=Math.min(x0,q.x);y0=Math.min(y0,q.y);x1=Math.max(x1,q.x);y1=Math.max(y1,q.y)}}return x0===1/0?unionBox(Ls):{x:x0,y:y0,w:x1-x0,h:y1-y0}}
+const edgeH=(n,x,y,k,C)=>{const v=/[ns]$/.test(n),a=(v?14:6)*k,b=(v?6:14)*k;return`<rect data-h="${n}" x="${x-a/2}" y="${y-b/2}" width="${a}" height="${b}" rx="${2*k}" fill="#fff" stroke="${C}" stroke-width="${1.5*k}"/>`};
+function drawOverlay(){
+ const k=1/zoom,Ls=sel.map(byId).filter(Boolean);let s='';const C='#2e6f8e';
+ if(Ls.length>1){const b=visBox(Ls),hs=10*k,m=4*k,x0=b.x-m,y0=b.y-m,w=b.w+2*m,h=b.h+2*m,gs=!!groupSelected();s+=`<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="none" stroke="${C}" stroke-width="${(gs?2:1.5)*k}"${gs?'':` stroke-dasharray="${5*k} ${4*k}"`} pointer-events="none"/>`;[['gn',x0+w/2,y0],['gs',x0+w/2,y0+h],['gw',x0,y0+h/2],['ge',x0+w,y0+h/2]].forEach(([n,x,y])=>s+=edgeH(n,x,y,k,C));[['gnw',x0,y0],['gne',x0+w,y0],['gsw',x0,y0+h],['gse',x0+w,y0+h]].forEach(([n,x,y])=>s+=`<rect data-h="${n}" x="${x-hs/2}" y="${y-hs/2}" width="${hs}" height="${hs}" fill="#fff" stroke="${C}" stroke-width="${1.5*k}"/>`);s+=`<line x1="${x0+w/2}" y1="${y0}" x2="${x0+w/2}" y2="${y0-26*k}" stroke="${C}" stroke-width="${1.5*k}" pointer-events="none"/><circle data-h="grot" cx="${x0+w/2}" cy="${y0-26*k}" r="${7*k}" fill="#fff" stroke="${C}" stroke-width="${2*k}"/>`}
+ else Ls.forEach(L=>{if(L.type==='arrow'){const{cx,cy}=arrowParts(L);const ax=((L.x1+L.x2)/2+cx)/2,ay=((L.y1+L.y2)/2+cy)/2;
+   if(Ls.length===1)s+=`<circle data-h="p1" cx="${L.x1}" cy="${L.y1}" r="${7*k}" fill="#fff" stroke="${C}" stroke-width="${2*k}"/><circle data-h="p2" cx="${L.x2}" cy="${L.y2}" r="${7*k}" fill="#fff" stroke="${C}" stroke-width="${2*k}"/><rect data-h="cv" x="${ax-6*k}" y="${ay-6*k}" width="${12*k}" height="${12*k}" transform="rotate(45 ${ax} ${ay})" fill="${C}" stroke="#fff" stroke-width="${1.5*k}"/>`;
+   else s+=`<path d="M${L.x1} ${L.y1}L${L.x2} ${L.y2}" stroke="${C}" stroke-width="${2*k}" stroke-dasharray="${5*k} ${4*k}" pointer-events="none"/>`;return}
+  s+=`<g transform="translate(${L.x} ${L.y}) rotate(${L.rot||0} ${L.w/2} ${L.h/2})"><rect x="0" y="0" width="${L.w}" height="${L.h}" fill="none" stroke="${C}" stroke-width="${1.5*k}" stroke-dasharray="${5*k} ${4*k}" pointer-events="none"/>`;
+  if(Ls.length===1){const hs=10*k;if(L.type!=='text')[['n',L.w/2,0],['s',L.w/2,L.h],['w',0,L.h/2],['e',L.w,L.h/2]].forEach(([n,x,y])=>s+=edgeH(n,x,y,k,C));[['nw',0,0],['ne',L.w,0],['sw',0,L.h],['se',L.w,L.h]].forEach(([h,x,y])=>s+=`<rect data-h="${h}" x="${x-hs/2}" y="${y-hs/2}" width="${hs}" height="${hs}" fill="#fff" stroke="${C}" stroke-width="${1.5*k}"/>`);s+=`<line x1="${L.w/2}" y1="0" x2="${L.w/2}" y2="${-26*k}" stroke="${C}" stroke-width="${1.5*k}" pointer-events="none"/><circle data-h="rot" cx="${L.w/2}" cy="${-26*k}" r="${7*k}" fill="#fff" stroke="${C}" stroke-width="${2*k}"/>`}
+  s+='</g>'});
+ if(drag&&drag.k==='marq'){const r=rectOf(drag.p0,drag.p1);s+=`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="rgba(46,111,142,.1)" stroke="${C}" stroke-width="${k}" pointer-events="none"/>`}
+ ov.innerHTML=s;
+}
+const rectOf=(a,b)=>({x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y)});
+const hit=(a,r)=>a.x<r.x+r.w&&a.x+a.w>r.x&&a.y<r.y+r.h&&a.y+a.h>r.y;
+
+/* ---------- history ---------- */
+function begin(){if(pending===null)pending=JSON.stringify(S)}
+function end(){if(pending!==null){if(pending!==JSON.stringify(S)){hist.push(pending);if(hist.length>120)hist.shift();fut=[]}pending=null}persist();updBtns()}
+function undo(){if(!hist.length)return;fut.push(JSON.stringify(S));S=JSON.parse(hist.pop());sel=sel.filter(byId);render();persist()}
+function redo(){if(!fut.length)return;hist.push(JSON.stringify(S));S=JSON.parse(fut.pop());sel=sel.filter(byId);render();persist()}
+function updBtns(){$('undo').disabled=!hist.length;$('redo').disabled=!fut.length}
+function persist(){try{localStorage.setItem('lfs-project-v1',JSON.stringify({...S,saved:1}))}catch(e){}}
+
+/* ---------- panels ---------- */
+const nf=(k,lab,v,step=1,ro)=>`<label>${lab}<input type="number" step="${step}" data-k="${k}" value="${r2(v)}"${ro?' readonly':''}></label>`;
+const palRow=k=>`<span class="pal" title="논문 팔레트">${PAPER_PAL.map(c=>`<button type="button" data-swk="${k}" data-swc="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</span>`;
+const cf=(k,lab,v,none)=>`<label>${lab}<span class="cr"><input type="color" data-k="${k}" value="${hex6(v)}"${v==='none'?' disabled':''} aria-label="${lab}">${none?`<span class="ck"><input type="checkbox" data-k="${k}-none"${v==='none'?' checked':''}>없음</span>`:''}</span>${/^(fill|color|box)$/.test(k)?palRow(k):''}</label>`;
+const sf=(k,lab,v,opts)=>`<label>${lab}<select data-k="${k}">${opts.map(([val,t])=>`<option value="${esc(t===undefined?val:val)}"${val===v?' selected':''}>${esc(t===undefined?val:t)}</option>`).join('')}</select></label>`;
+const ck=(k,lab,v)=>`<label class="ck"><input type="checkbox" data-k="${k}"${v?' checked':''}>${lab}</label>`;
+const ALIGN=[['l','왼쪽 정렬','왼쪽'],['c','가로 가운데','가운데'],['r','오른쪽 정렬','오른쪽'],['dh','가로 간격 균등','가로 균등'],['t','위 정렬','위'],['m','세로 가운데','중간'],['b','아래 정렬','아래'],['dv','세로 간격 균등','세로 균등']];
+function renderProps(){
+ const P=$('props'),Ls=sel.map(byId).filter(Boolean);
+ if(!Ls.length){P.innerHTML=`<h2>캔버스</h2><div class="fg">${nf('cw','너비 px',S.w)}${nf('ch','높이 px',S.h)}</div>${sf('preset','크기 프리셋','',[['','선택…'],...PRESETS.map((p,i)=>[String(i),p[0]])])}${cf('bg','배경색',S.bg)}${sf('theme','색 조합 (그림 전체)',THEME,Object.entries(THEMES).map(([k,v])=>[k,v.label]))}<div class="pal" style="margin:-4px 0 8px">${PAPER_PAL.map(c=>`<span style="display:inline-block;width:15px;height:15px;border-radius:3px;border:1px solid #0003;background:${c}" title="${c}"></span>`).join('')}</div>${ck('snap','10px 격자에 맞추기',snapOn)}<button data-act="clear">새 캔버스 (모두 지우기)</button><p class="tip">드래그로 이동, 모서리로 크기(비율 유지), 가장자리 가운데 손잡이로 가로·세로만, 위 동그라미로 회전(Shift: 15°). 그림의 칠해진 부분을 눌러야 선택되고, 선택된 뒤에는 상자 안 어디를 잡아도 옮겨져요. 겹친 곳을 한 번 더 누르면 아래 레이어로 넘어가요. Shift+클릭이나 빈 곳 드래그로 여러 개 선택. Ctrl+G로 그룹, Ctrl+Shift+G로 해제, 그룹 안 하나만 고르려면 더블클릭이나 Alt+클릭. Ctrl+Z 취소, Ctrl+D 복제, Ctrl+C/V, Delete 삭제, 방향키로 미세 이동. 지워도 실행 취소로 되돌릴 수 있어요.</p>`;return}
+ const act=`<div class="myreg"><input id="myname" placeholder="아이콘 이름" aria-label="내 아이콘 이름" value="${esc(Ls.length===1?Ls[0].name||'':'')}"><button data-act="myreg" title="선택한 것을 왼쪽 아이콘 목록에 등록해 다시 쓰기">내 아이콘으로 등록</button></div><div class="row"><button data-act="dup">복제</button><button data-act="del">삭제</button><button data-act="front">맨 앞</button><button data-act="back">맨 뒤</button></div>`;
+ const gbtn=Ls.length>1&&!groupSelected()?`<button data-act="group" class="pri">그룹으로 묶기 (Ctrl+G)</button>`:'',ubtn=Ls.some(L=>L.grp)?`<button data-act="ungrp">${Ls.length===1?'그룹에서 빼기':'그룹 해제 (Ctrl+Shift+G)'}</button>`:'';
+ if(Ls.length>1){P.innerHTML=`<h2>${groupSelected()?'그룹 · 레이어 '+Ls.length+'개':Ls.length+'개 선택'}</h2>${gbtn}${ubtn}<div class="al">${ALIGN.map(a=>`<button data-act="al-${a[0]}" title="${a[1]}">${a[2]}</button>`).join('')}</div>${cf('mfill','색 한꺼번에 바꾸기',Ls[0].fill||Ls[0].color||'#333333')}${act}`;return}
+ const L=Ls[0];let h=`<h2>${TYPE_KO[L.type]}</h2><label>이름<input data-k="name" value="${esc(L.name)}"></label>`;
+ if(L.type==='arrow')h+=`<div class="fg">${nf('x1','시작 X',L.x1)}${nf('y1','시작 Y',L.y1)}${nf('x2','끝 X',L.x2)}${nf('y2','끝 Y',L.y2)}${cf('color','색',L.color)}${nf('sw','굵기',L.sw,.5)}</div>${sf('head','끝 모양',L.head,HEADS)}${sf('tail','시작 모양',L.tail,HEADS)}<div class="fg">${nf('curve','곡률',L.curve)}<div>${ck('dash','점선',L.dash)}</div></div>`;
+ else{const tx=L.type==='text';h+=`<div class="fg">${nf('x','X',L.x)}${nf('y','Y',L.y)}${nf('w','W',L.w,1,tx)}${nf('h','H',L.h,1,tx)}${nf('rot','회전 °',L.rot)}${nf('op','불투명도 %',Math.round(L.op*100))}</div>${tx?'':ck('ar','비율 고정',L.ar)}`;
+  if(L.type==='icon')h+=cf('fill','색',L.fill)+`<label>외곽선<select data-k="ink"><option value="#1f1f1f"${L.ink!=='auto'?' selected':''}>검정 손그림 선 (논문 스타일)</option><option value="auto"${L.ink==='auto'?' selected':''}>같은 색 계열 얇은 선</option></select></label>`+`<label>선 굵기 <small>${L.lw}</small><input type="range" min=".2" max="3" step=".1" data-k="lw" value="${L.lw}"></label><label class="ck"><input type="checkbox" data-k="shade"${L.shade?' checked':''}> 은은한 음영 (가운데 밝게)</label>`+`<label>윤곽 굴곡 <small>${L.lump}% · 0이면 매끈한 선</small><input type="range" min="0" max="150" step="5" data-k="lump" value="${L.lump}"></label>`+`<button data-act="explode">부분별 레이어로 분해</button>`;
+  if(L.type==='rect'||L.type==='ellipse')h+=`<div class="fg">${cf('fill','채우기',L.fill,1)}${cf('stroke','선',L.stroke,1)}${nf('sw','선 굵기',L.sw,.5)}${L.type==='rect'?nf('rx','모서리 둥글기',L.rx):''}</div>${ck('dash','점선',L.dash)}`;
+  if(tx)h+=`<label>내용 (줄바꿈 가능)<textarea data-k="text" rows="3">${esc(L.text)}</textarea></label><div class="fg">${nf('size','글자 크기',L.size,.5)}${cf('fill','색',L.fill)}</div>${sf('font','글꼴',L.font,FONTS.map(f=>[f[1],f[0]]))}${sf('align','정렬',L.align,ALIGNS)}${cf('box','라벨 상자',L.box||'none',1)}<div class="row">${ck('bold','굵게',L.weight===700)}${ck('italic','기울임 (유전자명)',L.italic)}</div>`;
+  if(L.type==='svg')h+=`<button data-act="ungroup">부분별 레이어로 나누기</button>`;
+ }
+ P.innerHTML=h+ubtn+act;
+}
+const eye='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const lock='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+function renderLayers(){$('layers').innerHTML=S.layers.length?S.layers.slice().reverse().map(L=>`<div class="ly${sel.includes(L.id)?' on':''}${L.grp?' gp':''}"${L.grp?' title="그룹에 속한 레이어 (Alt+클릭: 이것만 선택)"':''} data-id="${L.id}"><button data-a="hide" class="${L.hide?'off':''}" aria-label="보이기 전환" title="보이기">${eye}</button><button data-a="lock" class="${L.lock?'':'off'}" aria-label="잠금 전환" title="잠금">${lock}</button><span class="nm">${esc(L.name||TYPE_KO[L.type])}</span><small>${TYPE_KO[L.type]}</small><button data-a="up" aria-label="앞으로" title="앞으로">▲</button><button data-a="dn" aria-label="뒤로" title="뒤로">▼</button></div>`).join(''):'<p class="tip">레이어가 없습니다.</p>'}
+function refreshUI(){drawOverlay();renderProps();renderLayers();updBtns()}
+function syncTheme(){const t=S.theme||'paper';if(t!==THEME){useTheme(t);renderIcons()}}
+function render(){syncTheme();drawAll();refreshUI()}
+const MYKEY='lfs-myicons-v1';let MY=[];try{MY=JSON.parse(localStorage.getItem(MYKEY)||'[]').filter(x=>x&&Array.isArray(x.layers))}catch(e){MY=[]}
+function saveMy(){try{localStorage.setItem(MYKEY,JSON.stringify(MY));return true}catch(e){aiStatus('브라우저 저장 공간이 부족해 내 아이콘을 저장하지 못했어요. 큰 이미지가 들어 있으면 빼고 등록해 보세요.');return false}}
+function myThumb(m){return`<svg viewBox="0 0 ${r2(m.w)} ${r2(m.h)}">${m.layers.map(o=>{const L=clean(o);return L?wrap(L,false):''}).join('')}</svg>`}
+function registerIcon(){const Ls=S.layers.filter(L=>sel.includes(L.id)&&!L.hide);if(!Ls.length)return;const b=visBox(Ls);const name=((($('myname')||{}).value||'').trim()||Ls[0].name||'내 아이콘').slice(0,40);const layers=Ls.map(L=>{const c=clone(L);delete c.grp;delete c.id;c.lock=false;moveBy(c,-b.x,-b.y);return c});MY.unshift({id:'U'+nid().slice(1),name,w:Math.max(1,b.w),h:Math.max(1,b.h),layers});if(!saveMy()){MY.shift();return}$('isearch').value='';renderIcons();aiStatus(`'${name}'을(를) 내 아이콘에 등록했어요. 왼쪽 아이콘 목록 맨 앞에 있어요.`)}
+function insertMy(id){const m=MY.find(x=>x.id===id);if(!m)return;const p=spot(m.w,m.h),g=m.layers.length>1?'G'+nid().slice(1):null;const out=m.layers.map(o=>{const c={...o};delete c.id;const L=clean(c);if(!L)return null;moveBy(L,p.x,p.y);if(g)L.grp=g;return L}).filter(Boolean);if(!out.length)return;begin();S.layers.push(...out);sel=out.map(L=>L.id);inGrp=null;end();render()}
+function mergeMy(list){let n=0;for(const m of list){if(!m||!Array.isArray(m.layers)||!m.layers.length)continue;const x={id:typeof m.id==='string'&&/^[\w-]{1,40}$/.test(m.id)?m.id:'U'+nid().slice(1),name:str(m.name,'내 아이콘',40),w:num(m.w,100,1,8000),h:num(m.h,100,1,8000),layers:m.layers.slice(0,200)};const i=MY.findIndex(y=>y.id===x.id);if(i>=0)MY[i]=x;else MY.push(x);n++}saveMy();renderIcons();return n}
+function renderIcons(){const q=$('isearch').value.trim().toLowerCase();$('icons').innerHTML=MY.filter(m=>!q||m.name.toLowerCase().includes(q)).map(m=>`<button class="my" data-my="${m.id}" title="내 아이콘: ${esc(m.name)}">${myThumb(m)}${esc(m.name)}<span class="x" data-mydel="${m.id}" title="내 아이콘에서 지우기" aria-label="지우기">×</span></button>`).join('')+ICONS.filter(i=>!q||(i.n+i.k+i.d).toLowerCase().includes(q)).map((i,j,A)=>{const v=iv(i.k),hd=(j===0||!!A[j-1].p!==!!i.p)?`<div class="ihead">${i.p?'논문 스타일 · 매끈한 선 + 검정 외곽선':'기본 스타일 · 파스텔 + 울퉁불퉁 윤곽'}</div>`:'';return hd+`<button data-icon="${i.k}" title="${esc(i.n)}"><svg viewBox="0 0 ${v[0]} ${v[1]}">${lumped({key:i.k},()=>iconMarkup(i.k,i.c,"th"+i.k+"-"))}</svg>${esc(i.n)}</button>`}).join('')}
+
+/* ---------- zoom ---------- */
+function applyZoom(){cv.style.width=S.w*zoom+'px';cv.style.height=S.h*zoom+'px';$('zl').textContent=Math.round(zoom*100)+'%';drawOverlay()}
+function fit(){const st=$('stage');zoom=Math.max(.1,Math.min((st.clientWidth-48)/S.w,(st.clientHeight-48)/S.h,2));applyZoom()}
+
+/* ---------- edits ---------- */
+function moveBy(L,dx,dy){if(L.type==='arrow'){L.x1+=dx;L.y1+=dy;L.x2+=dx;L.y2+=dy}else{L.x+=dx;L.y+=dy}}
+function addLayer(o,select=true){const L=clean(o);if(!L)return null;begin();S.layers.push(L);if(select)sel=[L.id];end();render();return L}
+let stag=0;function spot(w,h){stag=(stag+1)%6;return{x:S.w/2-w/2+stag*18,y:S.h/2-h/2+stag*18}}
+function addIcon(k){const v=iv(k),w=v[0]*1.3,h=v[1]*1.3;addLayer({type:'icon',key:k,...spot(w,h),w,h})}
+function addKind(kind){
+ const c=spot(0,0);
+ if(kind==='text')addLayer({type:'text',text:'라벨',x:c.x-30,y:c.y-12,size:22});
+ if(kind==='pill')addLayer({type:'text',text:'PI3K',x:c.x-24,y:c.y-11,size:18,box:'#cfe3ec',name:'라벨 상자'});
+ if(kind==='phos')addLayer({type:'text',text:'P',x:c.x-5,y:c.y-7,size:13,box:'#ffffff',name:'인산화'});
+ if(kind==='arrow')addLayer({type:'arrow',x1:c.x-80,y1:c.y,x2:c.x+80,y2:c.y,sw:3});
+ if(kind==='inhib')addLayer({type:'arrow',x1:c.x-80,y1:c.y,x2:c.x+80,y2:c.y,sw:3,head:'bar',name:'억제'});
+ if(kind==='rect')addLayer({type:'rect',x:c.x-120,y:c.y-80,w:240,h:160,rx:14,fill:'#e3ecf0'});
+ if(kind==='ellipse')addLayer({type:'ellipse',x:c.x-80,y:c.y-60,w:160,h:120,fill:'#f7e3a6'});
+}
+function del(){if(!sel.length)return;begin();S.layers=S.layers.filter(L=>!sel.includes(L.id));sel=[];end();render()}
+function dup(list=sel.map(byId).filter(Boolean),off=20){if(!list.length)return;begin();const gm={};const out=list.map(L=>{const c=clone(L);c.id=nid();if(c.grp)c.grp=gm[c.grp]||(gm[c.grp]='G'+nid().slice(1));moveBy(c,off,off);return c});S.layers.push(...out);sel=out.map(L=>L.id);end();render()}
+function order(where){begin();const pickd=S.layers.filter(L=>sel.includes(L.id)),rest=S.layers.filter(L=>!sel.includes(L.id));S.layers=where==='front'?[...rest,...pickd]:[...pickd,...rest];end();render()}
+function step(id,dir){const i=S.layers.findIndex(L=>L.id===id),j=i+dir;if(i<0||j<0||j>=S.layers.length)return;begin();[S.layers[i],S.layers[j]]=[S.layers[j],S.layers[i]];end();render()}
+function align(a){const Ls=sel.map(byId).filter(Boolean);if(Ls.length<2)return;begin();const B=Ls.map(bbox),minX=Math.min(...B.map(b=>b.x)),maxX=Math.max(...B.map(b=>b.x+b.w)),minY=Math.min(...B.map(b=>b.y)),maxY=Math.max(...B.map(b=>b.y+b.h));
+ Ls.forEach((L,i)=>{const b=B[i];let dx=0,dy=0;if(a==='l')dx=minX-b.x;if(a==='r')dx=maxX-b.x-b.w;if(a==='c')dx=(minX+maxX)/2-b.x-b.w/2;if(a==='t')dy=minY-b.y;if(a==='b')dy=maxY-b.y-b.h;if(a==='m')dy=(minY+maxY)/2-b.y-b.h/2;moveBy(L,dx,dy)});
+ if(a==='dh'||a==='dv'){const hz=a==='dh',idx=Ls.map((L,i)=>i).sort((p,q)=>hz?B[p].x-B[q].x:B[p].y-B[q].y),tot=idx.reduce((s,i)=>s+(hz?B[i].w:B[i].h),0),span=hz?maxX-minX:maxY-minY,gap=(span-tot)/(idx.length-1);let pos=hz?minX:minY;idx.forEach(i=>{const d=pos-(hz?B[i].x:B[i].y);hz?moveBy(Ls[i],d,0):moveBy(Ls[i],0,d);pos+=(hz?B[i].w:B[i].h)+gap})}
+ end();render()}
+function splitSVG(L){
+ const doc=new DOMParser().parseFromString(`<svg xmlns="${NS}">${L.markup}</svg>`,'image/svg+xml'),root=doc.documentElement;if(root.querySelector('parsererror'))return null;
+ const skip=['defs','title','desc','metadata'];let kids=[...root.children];const defs=kids.filter(k=>k.tagName==='defs').map(k=>k.outerHTML).join('');kids=kids.filter(k=>!skip.includes(k.tagName));let wa='';
+ if(kids.length===1&&kids[0].tagName==='g'){const g=kids[0];wa=[...g.attributes].filter(a=>a.name!=='id'&&!a.name.startsWith('xmlns')).map(a=>`${a.name}="${esc(a.value)}"`).join(' ');kids=[...g.children].filter(k=>!skip.includes(k.tagName))}
+ if(kids.length<2)return null;
+ return kids.map((k,j)=>clean({type:'svg',markup:defs+(wa?`<g ${wa}>${k.outerHTML}</g>`:k.outerHTML),vb:L.vb,x:L.x,y:L.y,w:L.w,h:L.h,rot:L.rot,op:L.op,ar:L.ar,name:k.id?k.id.replace(/^p[0-9a-z]+_/,'').slice(0,40):`${L.name} ${j+1}`})).filter(Boolean);
+}
+let inGrp=null;
+const grpOf=id=>{const L=byId(id);return L&&L.grp};
+function expand(ids){const gs=new Set(ids.map(grpOf).filter(g=>g&&g!==inGrp));if(!gs.size)return ids;return[...new Set([...ids,...S.layers.filter(L=>gs.has(L.grp)&&!L.hide&&!L.lock).map(L=>L.id)])]}
+function groupSelected(){const Ls=sel.map(byId).filter(Boolean);return Ls.length>1&&Ls[0].grp&&Ls.every(L=>L.grp===Ls[0].grp)?Ls[0].grp:null}
+function unionBox(Ls){const bs=Ls.map(bbox),x=Math.min(...bs.map(b=>b.x)),y=Math.min(...bs.map(b=>b.y));return{x,y,w:Math.max(...bs.map(b=>b.x+b.w))-x,h:Math.max(...bs.map(b=>b.y+b.h))-y}}
+function groupSel(){const Ls=S.layers.filter(L=>sel.includes(L.id));if(Ls.length<2)return;begin();const g='G'+nid().slice(1);const k=S.layers.slice(0,S.layers.indexOf(Ls[Ls.length-1])).filter(L=>!sel.includes(L.id)).length;const rest=S.layers.filter(L=>!sel.includes(L.id));Ls.forEach(L=>L.grp=g);S.layers=[...rest.slice(0,k),...Ls,...rest.slice(k)];inGrp=null;end();render();aiStatus(`레이어 ${Ls.length}개를 그룹으로 묶었습니다. 하나만 고치려면 더블클릭하세요.`)}
+function ungroupSel(){const Ls=sel.map(byId).filter(L=>L&&L.grp);if(!Ls.length)return;begin();Ls.forEach(L=>delete L.grp);inGrp=null;end();render()}
+function ungroup(L){const parts=splitSVG(L);if(!parts)return aiStatus('더 나눌 부분이 없습니다.');begin();S.layers.splice(S.layers.indexOf(L),1,...parts);sel=parts.map(p=>p.id);end();render()}
+function explode(L){const v=iv(L.key);const s=clean({type:'svg',markup:lumped(L,()=>iconMarkup(L.key,L.fill,L.id+"x",L.ink,L.shade)),vb:[0,0,v[0],v[1]],x:L.x,y:L.y,w:L.w,h:L.h,rot:L.rot,op:L.op,name:L.name});if(!s)return;const parts=splitSVG(s)||[s];begin();S.layers.splice(S.layers.indexOf(L),1,...parts);sel=parts.map(p=>p.id);end();render()}
+
+/* ---------- pointer ---------- */
+function pt(e){const m=cv.getScreenCTM().inverse();const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return{x:p.x,y:p.y}}
+function inBox(L,p){if(L.type==='arrow')return false;const r=-(L.rot||0)*Math.PI/180,dx=p.x-(L.x+L.w/2),dy=p.y-(L.y+L.h/2),lx=dx*Math.cos(r)-dy*Math.sin(r),ly=dx*Math.sin(r)+dy*Math.cos(r);return Math.abs(lx)<=L.w/2&&Math.abs(ly)<=L.h/2}
+function layersAt(e){const out=[];for(const el of document.elementsFromPoint(e.clientX,e.clientY)){const g=el.closest&&el.closest('#lay [data-id]');if(g&&!out.includes(g.dataset.id))out.push(g.dataset.id)}return out}
+cv.addEventListener('pointerdown',e=>{
+ if(e.button!==0)return;const p=pt(e),h=e.target.closest('[data-h]');
+ if(h&&sel.length>1&&h.dataset.h[0]==='g'){drag={k:h.dataset.h,p0:p,box:visBox(sel.map(byId).filter(Boolean)),o:sel.map(i=>clone(byId(i)))};begin();cv.setPointerCapture(e.pointerId);e.preventDefault();return}
+ if(h&&sel.length===1){drag={k:h.dataset.h,p0:p,o:clone(byId(sel[0]))};begin();cv.setPointerCapture(e.pointerId);e.preventDefault();return}
+ const g=e.target.closest('#lay [data-id]');let id=g&&g.dataset.id;
+ if(sel.length&&!e.shiftKey&&!e.altKey&&!sel.includes(id)){const Ls=sel.map(byId).filter(Boolean),zi=x=>S.layers.findIndex(l=>l.id===x),top=Math.max(...Ls.map(L=>zi(L.id)));let inside=false;if(Ls.length===1)inside=!Ls[0].lock&&inBox(Ls[0],p);else if(groupSelected()){const b=visBox(Ls);inside=p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h}if(inside&&(!id||zi(id)<top))id=Ls[0].id}
+ const stack=layersAt(e);
+ if(id){if(e.altKey&&grpOf(id))inGrp=grpOf(id);else if(inGrp&&grpOf(id)!==inGrp)inGrp=null;const ids=expand([id]);const was=sel.length===1&&sel[0]===id;if(e.shiftKey)sel=sel.includes(id)?sel.filter(x=>!ids.includes(x)):[...new Set([...sel,...ids])];else if(e.altKey)sel=[id];else if(!sel.includes(id))sel=ids;
+  drag={k:'move',p0:p,o:sel.map(i=>clone(byId(i))),cycle:was&&!e.shiftKey&&stack.length&&!(stack.length===1&&stack[0]===id)?stack:null,cur:id};begin();cv.setPointerCapture(e.pointerId);refreshUI();e.preventDefault();return}
+ if(!e.shiftKey){sel=[];inGrp=null}drag={k:'marq',p0:p,p1:p,add:e.shiftKey,base:[...sel]};cv.setPointerCapture(e.pointerId);refreshUI();
+});
+cv.addEventListener('dblclick',e=>{const id=layersAt(e).find(i=>grpOf(i));if(!id)return;const gg=grpOf(id);if(!gg)return;inGrp=gg;sel=[id];refreshUI();aiStatus('그룹 안의 레이어 하나를 골랐어요. 그룹 밖을 누르면 다시 그룹으로 잡혀요.')});
+cv.addEventListener('pointermove',e=>{
+ if(!drag)return;const p=pt(e),dx=p.x-drag.p0.x,dy=p.y-drag.p0.y;
+ if(drag.k==='marq'){drag.p1=p;drawOverlay();return}
+ if(!drag.moved&&Math.hypot(dx,dy)*zoom<2)return;drag.moved=true;
+ if(drag.k==='move'){drag.o.forEach(o=>{const L=byId(o.id);if(!L)return;if(L.type==='arrow'){const sx=snap(o.x1+dx)-o.x1,sy=snap(o.y1+dy)-o.y1;L.x1=o.x1+sx;L.y1=o.y1+sy;L.x2=o.x2+sx;L.y2=o.y2+sy;drawL(L)}else{L.x=snap(o.x+dx);L.y=snap(o.y+dy);const el=lay.querySelector(`[data-id="${L.id}"]`);el&&el.setAttribute('transform',`translate(${r2(L.x)} ${r2(L.y)})${L.rot?` rotate(${L.rot} ${r2(L.w/2)} ${r2(L.h/2)})`:''}`)}})}
+ else if(drag.k[0]==='g')groupTransform(drag,p,e.shiftKey);
+ else transformDrag(drag,p,e.shiftKey);
+ drawOverlay();
+});
+function groupTransform(d,p,shift){const B=d.box;
+ if(d.k==='grot'){const cx=B.x+B.w/2,cy=B.y+B.h/2;let a=(Math.atan2(p.y-cy,p.x-cx)-Math.atan2(d.p0.y-cy,d.p0.x-cx))*180/Math.PI;if(shift)a=Math.round(a/15)*15;const c=Math.cos(a*Math.PI/180),sn=Math.sin(a*Math.PI/180),rp=(x,y)=>[cx+(x-cx)*c-(y-cy)*sn,cy+(x-cx)*sn+(y-cy)*c];
+  d.o.forEach(o=>{const L=byId(o.id);if(!L)return;if(L.type==='arrow'){[L.x1,L.y1]=rp(o.x1,o.y1);[L.x2,L.y2]=rp(o.x2,o.y2)}else{const[nx,ny]=rp(o.x+o.w/2,o.y+o.h/2);L.x=nx-o.w/2;L.y=ny-o.h/2;let r=((o.rot||0)+a)%360;if(r>180)r-=360;if(r<-180)r+=360;L.rot=Math.round(r*10)/10}drawL(L)});return}
+ const hx=/[ew]/.test(d.k.slice(1)),hy=/[ns]/.test(d.k.slice(1)),ax=d.k.includes('w')?B.x+B.w:B.x,ay=d.k.includes('n')?B.y+B.h:B.y,cl=v=>Math.max(.05,Math.min(20,v));
+ if(!(hx&&hy)){const fx=hx?cl(Math.abs(p.x-ax)/(B.w||1)):1,fy=hy?cl(Math.abs(p.y-ay)/(B.h||1)):1,X=x=>ax+(x-ax)*fx,Y=y=>ay+(y-ay)*fy;
+  d.o.forEach(o=>{const L=byId(o.id);if(!L)return;if(L.type==='arrow'){L.x1=X(o.x1);L.y1=Y(o.y1);L.x2=X(o.x2);L.y2=Y(o.y2)}else if(L.type==='text'){L.x=X(o.x+o.w/2)-o.w/2;L.y=Y(o.y+o.h/2)-o.h/2}else{const cx=X(o.x+o.w/2),cy=Y(o.y+o.h/2);L.w=Math.max(2,o.w*fx);L.h=Math.max(2,o.h*fy);L.x=cx-L.w/2;L.y=cy-L.h/2}drawL(L)});return}
+ let s=cl(Math.max(Math.abs(p.x-ax)/(B.w||1),Math.abs(p.y-ay)/(B.h||1)));
+ const X=x=>ax+(x-ax)*s,Y=y=>ay+(y-ay)*s;
+ d.o.forEach(o=>{const L=byId(o.id);if(!L)return;if(L.type==='arrow'){L.x1=X(o.x1);L.y1=Y(o.y1);L.x2=X(o.x2);L.y2=Y(o.y2);L.curve=o.curve*s;L.sw=Math.max(.5,o.sw*s)}
+  else if(L.type==='text'){const cx=X(o.x+o.w/2),cy=Y(o.y+o.h/2);L.size=Math.max(4,o.size*s);measure(L);L.x=cx-L.w/2;L.y=cy-L.h/2}
+  else{const cx=X(o.x+o.w/2),cy=Y(o.y+o.h/2);L.w=o.w*s;L.h=o.h*s;L.x=cx-L.w/2;L.y=cy-L.h/2;if(L.sw!==undefined&&o.sw!==undefined)L.sw=Math.max(.3,o.sw*s)}drawL(L)});
+}
+function transformDrag(d,p,shift){
+ const L=byId(sel[0]),o=d.o;if(!L)return;
+ if(d.k==='rot'){const cx=o.x+o.w/2,cy=o.y+o.h/2;let a=Math.atan2(p.y-cy,p.x-cx)*180/Math.PI+90;if(shift)a=Math.round(a/15)*15;a=Math.round(((a%360)+360)%360);L.rot=a>180?a-360:a}
+ else if(d.k==='p1'||d.k==='p2'){const n=d.k[1];L['x'+n]=snap(p.x);L['y'+n]=snap(p.y)}
+ else if(d.k==='cv'){const mx=(o.x1+o.x2)/2,my=(o.y1+o.y2)/2,len=Math.hypot(o.x2-o.x1,o.y2-o.y1)||1,nx=-(o.y2-o.y1)/len,ny=(o.x2-o.x1)/len;L.curve=Math.round(((p.x-mx)*nx+(p.y-my)*ny)*2)}
+ else{const r=(o.rot||0)*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r),dxw=p.x-d.p0.x,dyw=p.y-d.p0.y,lx=dxw*cs+dyw*sn,ly=-dxw*sn+dyw*cs,sx=d.k.includes('e')?1:d.k.includes('w')?-1:0,sy=d.k.includes('s')?1:d.k.includes('n')?-1:0,edge=!sx||!sy;
+  let w=Math.max(6,o.w+sx*lx),h=Math.max(6,o.h+sy*ly);
+  if(!edge&&(L.type==='text'||(L.ar!==shift))){const f=Math.max(w/o.w,h/o.h);w=o.w*f;h=o.h*f}
+  if(L.type==='text'){L.size=Math.max(4,Math.round(o.size*h/o.h*10)/10);measure(L);w=L.w;h=L.h}
+  const ocx=o.x+o.w/2,ocy=o.y+o.h/2,ax=-sx*o.w/2,ay=-sy*o.h/2,Ax=ocx+ax*cs-ay*sn,Ay=ocy+ax*sn+ay*cs,bx=sx*w/2,by=sy*h/2,ncx=Ax+bx*cs-by*sn,ncy=Ay+bx*sn+by*cs;
+  L.w=w;L.h=h;L.x=ncx-w/2;L.y=ncy-h/2}
+ drawL(L);
+}
+cv.addEventListener('pointerup',e=>{
+ if(!drag)return;
+ if(drag.k==='marq'){const r=rectOf(drag.p0,drag.p1);if(r.w*zoom>3||r.h*zoom>3){let ids=S.layers.filter(L=>!L.hide&&!L.lock&&hit(bbox(L),r)).map(L=>L.id);ids=expand(ids);sel=drag.add?[...new Set([...drag.base,...ids])]:ids}drag=null;refreshUI();return}
+ const moved=drag.moved,cyc=drag.cycle,cur=drag.cur;drag=null;if(moved)end();else{pending=null;if(cyc){const i=cyc.indexOf(cur);sel=[cyc[(i+1)%cyc.length]]}}refreshUI();
+});
+cv.addEventListener('pointercancel',()=>{if(drag&&drag.k!=='marq'&&drag.moved)end();else pending=null;drag=null;refreshUI()});
+
+/* ---------- panel events ---------- */
+const CANVAS_KEYS=['cw','ch','preset','bg','snap','theme'];
+function applyTheme(t){if(!THEMES[t]||t===THEME)return;begin();const m=useTheme(t),mp=v=>typeof v==='string'&&m[v.toLowerCase()]?m[v.toLowerCase()]:v;S.theme=t;for(const L of S.layers){for(const f of ['fill','stroke','color','box','ink'])if(L[f])L[f]=mp(L[f]);if(L.type==='svg'&&L.markup)L.markup=L.markup.replace(/#[0-9a-f]{6}\b/gi,h=>m[h.toLowerCase()]||h)}end();drawAll();renderIcons();renderProps();aiStatus(`색 조합을 '${THEMES[t].label}'로 바꿨어요. 실행 취소로 되돌릴 수 있어요.`)}
+function setK(L,k,el){const v=el.type==='checkbox'?el.checked:el.value;
+ switch(k){
+ case'name':L.name=v.slice(0,80);break;
+ case'x':case'y':case'x1':case'y1':case'x2':case'y2':case'curve':L[k]=num(v,L[k]);break;
+ case'w':case'h':{if(L.type==='text')break;const n=num(v,L[k],1,20000);if(L.ar){const f=n/L[k];if(k==='w')L.h*=f;else L.w*=f}L[k]=n;break}
+ case'rot':L.rot=num(v,0,-360,360);break;
+ case'lump':L.lump=num(v,100,0,150);break;
+ case'shade':L.shade=!!v;break;
+ case'lw':L.lw=num(v,1,.2,3);break;
+ case'ink':L.ink=v==='auto'?'auto':col(v,PK);break;
+ case'op':L.op=num(v,100,0,100)/100;break;
+ case'sw':L.sw=num(v,L.sw,0,40);break;
+ case'rx':L.rx=num(v,0,0,2000);break;
+ case'size':L.size=num(v,L.size,4,400);break;
+ case'fill':case'stroke':case'color':L[k]=col(v,L[k]);break;
+ case'mfill':if('fill'in L&&L.type!=='image'&&L.type!=='svg')L.fill=col(v,L.fill);if(L.type==='arrow')L.color=col(v,L.color);break;
+ case'box':L.box=col(v,L.box);break;
+ case'box-none':L.box=v?'none':'#cfe3ec';break;
+ case'fill-none':case'stroke-none':{const kk=k.split('-')[0];L[kk]=v?'none':(kk==='fill'?'#e3ecf0':'#333333');if(kk==='stroke'&&!v&&!L.sw)L.sw=2;break}
+ case'text':L.text=v.slice(0,5000);break;
+ case'bold':L.weight=v?700:400;break;
+ case'italic':case'dash':case'ar':L[k]=!!v;break;
+ case'head':case'tail':L[k]=pick(v,HEADS.map(h=>h[0]),L[k]);break;
+ case'font':L.font=pick(v,FONTS.map(f=>f[1]),L.font);break;
+ case'align':L.align=pick(v,['start','middle','end'],L.align);break;
+ }
+ if(L.type==='text'&&['text','size','font','bold','italic'].includes(k)){const old=L.w;measure(L);if(L.align==='middle')L.x-=(L.w-old)/2;if(L.align==='end')L.x-=L.w-old}
+}
+$('props').addEventListener('click',e=>{const b=e.target.closest('[data-swc]');if(!b)return;e.preventDefault();const k=b.dataset.swk;begin();sel.map(byId).filter(Boolean).forEach(L=>{setK(L,k,{type:'color',value:b.dataset.swc});drawL(L)});end();renderLayers();renderProps();drawOverlay()});
+$('props').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k||CANVAS_KEYS.includes(k))return;begin();sel.map(byId).filter(Boolean).forEach(L=>{setK(L,k,e.target);drawL(L)});drawOverlay()});
+$('props').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;
+ if(k==='theme'){applyTheme(e.target.value);return}
+ if(CANVAS_KEYS.includes(k)){const v=e.target;begin();if(k==='cw')S.w=num(v.value,S.w,100,8000);if(k==='ch')S.h=num(v.value,S.h,100,8000);if(k==='preset'&&v.value!==''){const p=PRESETS[+v.value];S.w=p[1];S.h=p[2]}if(k==='bg')S.bg=col(v.value,S.bg);if(k==='snap'){snapOn=v.checked;pending=null;return}end();drawAll();fit();renderProps();return}
+ end();renderLayers();if(/-none|^bold|^name|^lump|^ink|^lw/.test(k))renderProps()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,L=byId(sel[0]);
+ if(a==='dup')dup();else if(a==='del')del();else if(a==='front'||a==='back')order(a);else if(a==='explode'&&L)explode(L);else if(a==='ungroup'&&L)ungroup(L);else if(a==='group')groupSel();else if(a==='myreg')registerIcon();else if(a==='ungrp')ungroupSel();
+ else if(a==='clear'){begin();S.layers=[];sel=[];end();render();$('note').textContent='비웠어요. Ctrl+Z로 되돌릴 수 있습니다.'}
+ else if(a.startsWith('al-'))align(a.slice(3))});
+$('layers').addEventListener('click',e=>{const row=e.target.closest('.ly');if(!row)return;const id=row.dataset.id,L=byId(id),b=e.target.closest('[data-a]');
+ if(b){const a=b.dataset.a;if(a==='up')return step(id,1);if(a==='dn')return step(id,-1);begin();L[a]=!L[a];if(a!=='hide'||L.hide)sel=sel.filter(x=>x!==id);end();render();return}
+ if(e.altKey){inGrp=L.grp||null;sel=[id]}else{inGrp=null;const ids=expand([id]);if(e.shiftKey)sel=sel.includes(id)?sel.filter(x=>!ids.includes(x)):[...new Set([...sel,...ids])];else sel=ids}refreshUI()});
+$('icons').addEventListener('click',e=>{const d=e.target.closest('[data-mydel]');if(d){e.stopPropagation();if(d.classList.contains('arm')){MY=MY.filter(m=>m.id!==d.dataset.mydel);saveMy();renderIcons();aiStatus('내 아이콘에서 지웠어요.')}else{d.classList.add('arm');d.title='한 번 더 누르면 지워져요';aiStatus('× 를 한 번 더 누르면 내 아이콘에서 지워져요.');setTimeout(()=>d.classList.remove('arm'),3000)}return}const my=e.target.closest('[data-my]');if(my)return insertMy(my.dataset.my);const b=e.target.closest('[data-icon]');if(b)addIcon(b.dataset.icon)});
+$('myexp').onclick=()=>{if(!MY.length)return aiStatus('아직 등록한 내 아이콘이 없어요. 그림을 고르고 오른쪽 \x27내 아이콘으로 등록\x27을 누르세요.');save(`my-icons-${stamp()}.json`,new Blob([JSON.stringify({lfsIcons:MY},null,1)],{type:'application/json'}));aiStatus(`내 아이콘 ${MY.length}개를 파일로 저장했어요. 친구는 \x27내 아이콘 불러오기\x27로 넣으면 돼요.`)};
+$('myimp').onclick=()=>$('file').click();
+$('isearch').addEventListener('input',renderIcons);
+document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>addKind(b.dataset.add)));
+$('undo').onclick=undo;$('redo').onclick=redo;
+$('zin').onclick=()=>{zoom=Math.min(6,zoom*1.25);applyZoom()};$('zout').onclick=()=>{zoom=Math.max(.1,zoom/1.25);applyZoom()};$('zfit').onclick=fit;
+addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(fit,120)});
+document.addEventListener('keydown',e=>{
+ if(e.target.closest('input,textarea,select,[contenteditable]'))return;if(!$('modal').hidden){if(e.key==='Escape')$('modal').hidden=true;return}
+ const m=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+ if(m&&k==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(m&&k==='y'){e.preventDefault();redo()}
+ else if(m&&k==='g'){e.preventDefault();e.shiftKey?ungroupSel():groupSel()}else if(m&&k==='d'){e.preventDefault();dup()}else if(m&&k==='a'){e.preventDefault();sel=S.layers.filter(L=>!L.lock&&!L.hide).map(L=>L.id);refreshUI()}
+ else if(m&&k==='c'){clip=sel.map(byId).filter(Boolean).map(clone)}else if(m&&k==='v'){if(clip&&clip.length){e.preventDefault();dup(clip.map(clone),30)}}
+ else if(k==='delete'||k==='backspace'){if(sel.length){e.preventDefault();del()}}else if(k==='escape'){sel=[];inGrp=null;refreshUI()}
+ else if(k.startsWith('arrow')&&sel.length){e.preventDefault();const n=e.shiftKey?10:1,dx=k==='arrowleft'?-n:k==='arrowright'?n:0,dy=k==='arrowup'?-n:k==='arrowdown'?n:0;begin();sel.map(byId).filter(Boolean).forEach(L=>{moveBy(L,dx,dy);drawL(L)});end();drawOverlay();renderProps()}
+});
+
+/* ---------- files ---------- */
+$('imp').onclick=$('openp').onclick=()=>$('file').click();
+$('file').addEventListener('change',e=>{handleFiles([...e.target.files]);e.target.value=''});
+const st=$('stage');st.addEventListener('pointerdown',e=>{if(e.target===st||e.target.id==='wrapc'){sel=[];refreshUI()}});st.addEventListener('dragover',e=>e.preventDefault());st.addEventListener('drop',e=>{e.preventDefault();handleFiles([...e.dataTransfer.files])});
+function loadProject(o){useTheme(o.theme||'paper');const ids=new Set();const layers=(Array.isArray(o.layers)?o.layers:[]).map(clean).filter(Boolean).map(L=>{if(ids.has(L.id))L.id=nid();ids.add(L.id);if(!o.saved&&L.type==='text'){if(L.align==='middle')L.x-=L.w/2;if(L.align==='end')L.x-=L.w}return L});return{w:num(o.w,1200,100,8000),h:num(o.h,700,100,8000),bg:col(o.bg,'#ffffff')==='none'?'#ffffff':col(o.bg,'#ffffff'),theme:THEME,layers}}
+async function handleFiles(files){
+ for(const f of files){const n=f.name.toLowerCase();
+  if(n.endsWith('.json')){try{const o=JSON.parse(await f.text());if(Array.isArray(o.lfsIcons)){aiStatus(`내 아이콘 ${mergeMy(o.lfsIcons)}개를 불러왔어요.`);continue}begin();S=loadProject(o);sel=[];end();render();fit();aiStatus('프로젝트를 열었습니다.')}catch(err){aiStatus('프로젝트 파일을 읽지 못했습니다.')}continue}
+  if(n.endsWith('.svg')){const r=importSVG(await f.text());if(!r){aiStatus(f.name+': SVG를 읽지 못했습니다.');continue}const w=Math.min(320,r.vb[2]*2),h=w*r.vb[3]/r.vb[2];addLayer({type:'svg',markup:r.markup,vb:r.vb,...spot(w,h),w,h,name:f.name.replace(/\.svg$/i,'').slice(0,40)});aiStatus(`${f.name} 추가. 오른쪽 '부분별 레이어로 나누기'로 부분별 레이어로 나눌 수 있어요.`);continue}
+  if(/^image\/(png|jpeg|gif|webp)$/.test(f.type)){const href=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});const img=new Image();await new Promise(r=>{img.onload=r;img.onerror=r;img.src=href});const sc=Math.min(1,480/Math.max(img.naturalWidth||1,img.naturalHeight||1)),w=(img.naturalWidth||300)*sc,h=(img.naturalHeight||300)*sc;addLayer({type:'image',href,...spot(w,h),w,h,name:f.name.slice(0,40)});continue}
+  aiStatus(f.name+': 지원하지 않는 형식입니다.');
+ }
+}
+
+/* ---------- export ---------- */
+function buildSVG(transparent){
+ let ls='';for(let i=0;i<S.layers.length;){const g=S.layers[i].grp;if(!g){ls+=wrap(S.layers[i],false)+'\n';i++;continue}let j=i;while(j<S.layers.length&&S.layers[j].grp===g)j++;ls+=`<g id="${esc(g)}" inkscape:groupmode="layer" inkscape:label="그룹">\n${S.layers.slice(i,j).map(L=>wrap(L,false)).join('\n')}\n</g>\n`;i=j}
+ return`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="${NS}" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="${S.w}" height="${S.h}" viewBox="0 0 ${S.w} ${S.h}">\n${transparent?'':`<g id="background" inkscape:groupmode="layer" inkscape:label="배경" sodipodi:insensitive="true"><rect width="${S.w}" height="${S.h}" fill="${S.bg}"/></g>\n`}${ls}\n</svg>`}
+function svgBlob(t){return new Blob([buildSVG(t)],{type:'image/svg+xml'})}
+async function pngBlob(scale,t){const url=URL.createObjectURL(svgBlob(t));try{const img=new Image();await new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src=url});const c=document.createElement('canvas');c.width=Math.round(S.w*scale);c.height=Math.round(S.h*scale);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('PNG 변환 실패')),'image/png'))}finally{URL.revokeObjectURL(url)}}
+let prevUrl=null;
+function openModal(){$('modal').hidden=false;if(prevUrl)URL.revokeObjectURL(prevUrl);prevUrl=URL.createObjectURL(svgBlob(false));$('prev').src=prevUrl;const ok=!!dl||!inClaude;['dsvg','djson'].forEach(i=>$(i).disabled=!ok);document.querySelectorAll('[data-png]').forEach(b=>b.disabled=!ok);$('mst').textContent=ok?'SVG는 Inkscape에서 레이어 이름 그대로 열립니다. Illustrator에서는 그룹으로 열립니다. 한글 웹폰트(Noto Sans KR)는 PNG에서 기본 글꼴로 바뀔 수 있어요.':'이 보기에서는 파일 저장이 꺼져 있어요. SVG 코드 복사를 쓰거나, 미리보기 그림을 길게 눌러(오른쪽 클릭) 저장하세요.'}
+$('exp').onclick=openModal;$('mclose').onclick=()=>$('modal').hidden=true;$('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').hidden=true});
+const inClaude=!!(window.claude&&window.claude.use);
+function plainDownload(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+async function save(name,blob){const m=$('mst');try{if(dl)await dl.save({filename:name,data:blob});else plainDownload(name,blob);m.textContent=name+' 저장을 요청했습니다.'}catch(err){m.textContent='저장되지 않았습니다: '+(err&&err.message||err)}}
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`};
+$('dsvg').onclick=()=>save(`figure-${stamp()}.svg`,svgBlob($('transp').checked));
+document.querySelectorAll('[data-png]').forEach(b=>b.onclick=async()=>{try{save(`figure-${stamp()}@${b.dataset.png}x.png`,await pngBlob(+b.dataset.png,$('transp').checked))}catch(err){$('mst').textContent='PNG를 만들지 못했습니다. SVG로 저장해 Inkscape에서 내보내 주세요.'}});
+$('djson').onclick=()=>save(`figure-${stamp()}.json`,new Blob([JSON.stringify({...S,saved:1},null,1)],{type:'application/json'}));
+$('csvg').onclick=async()=>{try{await navigator.clipboard.writeText(buildSVG($('transp').checked));$('mst').textContent='SVG 코드를 복사했습니다. 메모장에 붙여 .svg로 저장하세요.'}catch(err){$('mst').textContent='복사가 막혔습니다.'}};
+
+/* ---------- AI ---------- */
+function aiStatus(t,busy){const el=$('aist');el.textContent=t||'';el.classList.toggle('busy',!!busy)}
+let aiReady=false;function setBusy(b){['aigen','aimod','aiicon'].forEach(i=>$(i).disabled=b||!aiReady)}
+function anchorX(L){return L.align==='middle'?L.x+L.w/2:L.align==='end'?L.x+L.w:L.x}
+function slim(L){const o={id:L.id,type:L.type,name:L.name};const R=v=>Math.round(v);
+ if(L.type==='arrow')Object.assign(o,{x1:R(L.x1),y1:R(L.y1),x2:R(L.x2),y2:R(L.y2),color:L.color,sw:L.sw,head:L.head,tail:L.tail,curve:L.curve,dash:L.dash});
+ else{Object.assign(o,{x:R(L.type==='text'?anchorX(L):L.x),y:R(L.y),w:R(L.w),h:R(L.h)});if(L.rot)o.rot=L.rot;if(L.op<1)o.op=L.op;
+  if(L.type==='icon'){Object.assign(o,{key:L.key,fill:L.fill});if(L.lump!==defLump(L.key))o.lump=L.lump;if(L.ink!==defInk(L.key))o.ink=L.ink;if(L.shade!==true)o.shade=L.shade;if(L.lw!==1)o.lw=L.lw}if(L.type==='rect'||L.type==='ellipse')Object.assign(o,{fill:L.fill,stroke:L.stroke,sw:L.sw,rx:L.rx});
+  if(L.type==='text'){Object.assign(o,{text:L.text,size:L.size,color:L.fill,weight:L.weight,align:L.align,italic:L.italic});if(L.box&&L.box!=='none')o.box=L.box;delete o.w;delete o.h}}
+ if(L.grp)o.grp=L.grp;return o}
+function scenePrompt(q,cur){return`You design clean, publication-style scientific schematic figures (like BioRender) as EDITABLE LAYERS.
+Canvas: ${S.w} x ${S.h} px, origin top-left, background ${S.bg}.
+Return ONLY a JSON object {"layers":[...]} with layers ordered back to front. Layer types:
+- icon: {"type":"icon","key":KEY,"x","y","w","h","fill":"#hex","rot"?,"lump"?:0–150 (outline waviness; default 0 for amc_* icons, 100 for the others),"shade"?:true|false (subtle internal colour transition, default true),"lw"?:0.2–3 (outline weight, default 1),"ink"?:"auto"|"#1f1f1f" (outline: default #1f1f1f = clean consistent black contour; auto = thin darker shade of the fill),"name"} — x,y = top-left. Keep each icon's natural aspect ratio (given as w:h).
+- text: {"type":"text","text","x","y","size","color":"#hex","weight":400|700,"align":"start"|"middle"|"end","italic"?,"name"} — y = top of text; x = left edge for start, horizontal CENTER for middle, right edge for end. Use "\\n" for line breaks. Italicize gene names. Optional "box":"#hex" draws a rounded pill behind the text (pastel fill, darker outline added automatically) — use it for protein / gene / complex names, as BioRender figures do; a 1-letter pill ("P", box #ffffff, size 12–14) makes a phosphorylation badge.
+- rect / ellipse: {"type":"rect"|"ellipse","x","y","w","h","fill":"#hex"|"none","stroke":"#hex"|"none","sw","rx","op"?,"name"} — use for panels, compartments, cell outlines, highlights.
+- arrow: {"type":"arrow","x1","y1","x2","y2","color","sw","head":"arrow"|"bar"|"dot"|"ring"|"none","tail":same,"curve"(px bow, signed, 0=straight),"dash"?,"name"} — "bar" = inhibition (⊣).
+- parts: {"type":"parts","x","y","w","h","name","parts":[...]} — ONLY for a needed object that no icon covers; drawn in the library style from simple outlines. parts follow this spec: ${PARTS_SPEC}
+Icon keys (aspect w:h — description):
+${ICONS.map(i=>`${i.k} (${iv(i.k).join(':')}) — ${i.d}`).join('\n')}
+PREFERRED STYLE (the lab's target, from their Nature 2026 AGO maturation complex paper): prefer the amc_* icons — smooth rounded domain blobs, thin near-black outlines, saturated domain colours (AGO N ${DC.N}, PAZ ${DC.PAZ}, L1 linker ${DC.L1}, MID ${DC.MID}, PIWI ${DC.PIWI}, L2 ${DC.L2}; HSP90 protomer I ${DC.H90I}, protomer II ${DC.H90II}; p23 ${DC.P23}; guide ${DC.GUIDE}, passenger / target ${DC.PASS}; HSP70 ${DC.H70}; ribosome ${DC.RIB}; pale label tints ${Object.values(THEMES[THEME].tint).join(', ')}; outlines, text and arrows ${PK}. Current colour theme: ${THEMES[THEME].label} — use exactly these colours so every figure in the paper matches); black text and thin black arrows (color #1f1f1f, sw 2–2.5); domain names as small rounded labels with a pale tint of the domain colour, connected to the domain by a thin black leader line ending in a "ring" head; process steps left to right with short captions under each state; light grey rounded panels (#ececec) for experimental workflows; every icon (and every parts shape) is rendered automatically with a clean, consistent black contour and a subtle internal colour transition — so just choose colours; keep lump 0–30 so silhouettes stay smooth.
+VISUAL STYLE: publication-quality molecular mechanism schematic in the style of a professionally illustrated journal figure — flat 2D vector-like cartoon, smooth organic irregular protein silhouettes, bold clean consistent black outlines, vivid flat colours (cyan, sky blue, magenta, pink, green, orange, yellow), protein domains as clearly distinguishable regions, RNA as smooth intertwined coloured strands, binding sites as simple precise geometric features, high contrast and clear separation between components, white background, consistent proportions and line weight across all objects. Avoid photorealism, childish or cute cartoon looks, random clusters of spheres, glossy or plastic 3D surfaces, excessive gradients, decorative textures, sketchy lines and unnecessary embellishment.
+Fallback rules: modern BioRender look — flat pastel fills, thin darker outlines of the same hue, organic slightly irregular protein silhouettes mixed with smooth straight stretches, no gradients or gloss; 3–5 harmonious hues plus dark grey #333333 for arrows and text; labels 16–22 px, step titles 20–24 px bold, optional figure title 26–30 px bold; arrows sw 3–4; 40 px outer margin; nothing outside the canvas; labels never overlap icons or each other; group multi-step processes into light rounded panel rects (rx 16) laid out in reading order; give every layer a short descriptive "name". Be scientifically accurate; when unsure, keep depictions generic rather than inventing details.
+Write all visible text in the same language as the request.
+${cur?`CURRENT FIGURE (edit it according to the request): ${JSON.stringify(cur)}
+Return the COMPLETE new layer list. To keep or change an existing layer, include its "id" (you may send only "id" plus the fields that change, e.g. {"id":"L1","x":300}). Existing layers you omit are deleted. New layers have no id.`:'Create a new figure from scratch.'}
+Request: ${q}`}
+function partSVG(p,i){const r=partSVG0(p,i);return r?inkify(r,'pp'+i+Math.random().toString(36).slice(2,6),true,PK):r}
+function partSVG0(p,i){if(!p||typeof p!=="object")return"";const c=col(p.color,"#8fb3cf")==="none"?"#8fb3cf":col(p.color,"#8fb3cf"),P=mkP(c,PK),nm=String(p.name||"part-"+(i+1)).replace(/[^\w-]/g,"").slice(0,30)||"part-"+(i+1),pts=Array.isArray(p.points)?p.points.filter(q=>Array.isArray(q)&&q.length>=2&&q.every(Number.isFinite)).slice(0,60).map(q=>[num(q[0],50,-20,120),num(q[1],50,-20,120)]):[];let d="";
+ if(p.shape==="ellipse"){const rx=num(p.rx,10,.5,80),ry=num(p.ry,10,.5,80);d=p.organic?P.E(num(p.cx,50,-20,120),num(p.cy,50,-20,120),rx,ry,{amp:Math.min(2,(rx+ry)/22),bumps:Math.round((rx+ry)/3.2),seed:i+1},num(p.rot,0,-360,360)):organic(ellP(num(p.cx,50,-20,120),num(p.cy,50,-20,120),rx,ry,num(p.rot,0,-360,360)),{amp:0,round:0});return`<g id="${nm}"><path d="${d}" fill="${c}"${P.ol}/></g>`}
+ if(p.shape==="line"){if(pts.length<2)return"";return`<g id="${nm}">${P.line(smoothPath(pts,false),c,num(p.width,3,.5,14))}</g>`}
+ if(pts.length<3)return"";let per=0;for(let k=0;k<pts.length;k++){const a=pts[k],b=pts[(k+1)%pts.length];per+=Math.hypot(b[0]-a[0],b[1]-a[1])}
+ d=p.organic?organic(pts,{amp:Math.min(2,per/110),bumps:Math.max(5,Math.round(per/9)),seed:i+1,round:2}):organic(pts,{amp:0,round:2});return`<g id="${nm}"><path d="${d}" fill="${c}"${P.ol}/></g>`}
+const PARTS_SPEC=`{"parts":[...]} ordered back to front, in a 100×100 box (y down), ~4 unit margin. Each part:
+- {"name":"short-part-name","shape":"poly","points":[[x,y],...],"color":"#hex","organic":true|false} — closed outline, 5–24 points tracing the silhouette; corners are rounded automatically. organic:true adds gentle protein-surface lumps (biomolecules, cells, organelles); false keeps it clean (lab hardware, glass, symbols).
+- {"name","shape":"ellipse","cx","cy","rx","ry","rot":degrees,"color","organic":true|false}
+- {"name","shape":"line","points":[[x,y],...],"width":1–12,"color"} — open smooth stroke (strands, stalks, legs, DNA/RNA backbones).`;
+function iconPrompt(q){return`Design ONE scientific icon for: ${q}
+Target look: professionally illustrated journal mechanism figure — flat 2D vector-like shapes, smooth organic irregular silhouettes (avoid perfect circles, plain ellipses and random sphere clusters), vivid flat colours, one colour per domain or subunit, binding sites as simple precise notches or pockets. The editor adds the clean black contour and a subtle colour transition itself, so give plain colours only. Prefer organic:false; use organic:true only for membranes or cells. No text.
+You do NOT write SVG. Return ONLY JSON: ${PARTS_SPEC}
+Use 2–5 harmonious pastel/mid hues (e.g. navy #26346e for Argonaute-like proteins, grey #b4b8be for chaperones, #8fb3cf, #f08a74, #9fd19a, #c39be0, #f5b971). Make the silhouette accurate and instantly recognisable; separate domains/subunits into distinct parts so they can be moved independently.`}
+function applyScene(v,modify){
+ const arr=Array.isArray(v)?v:v&&v.layers;if(!Array.isArray(arr)||!arr.length)throw new Error('layers 목록이 없습니다');
+ const old=new Map(S.layers.map(L=>[L.id,L]));const out=[];
+ for(const o of arr.slice(0,400)){if(!o||typeof o!=='object')continue;let L;
+  if(modify&&typeof o.id==='string'&&old.has(o.id)){const base=old.get(o.id),m={...base,...o,type:base.type};if(base.type==='text'){if(!('x'in o))m.x=anchorX(base);if('color'in o)m.fill=o.color}if(base.type==='svg'&&!o.markup){m.markup=base.markup;m.vb=base.vb}L=clean(m);if(L&&base.type==='svg'&&!o.markup){L.markup=base.markup;L.vb=base.vb}}
+  else{const c={...o};delete c.id;L=clean(c)}
+  if(!L)continue;if(L.type==='text'){if(L.align==='middle')L.x-=L.w/2;if(L.align==='end')L.x-=L.w}out.push(L)}
+ if(!out.length)throw new Error('쓸 수 있는 레이어가 없습니다');
+ begin();S.layers=out;sel=[];end();render();$('note').textContent='';return out.length;
+}
+function applyIcon(v,q){
+ const parts=v&&Array.isArray(v.parts)?v.parts:null;if(!parts||!parts.length)throw new Error('parts 목록이 없습니다');
+ const L=addLayer({type:'parts',parts,...spot(160,160),w:160,h:160,name:(q||'AI 아이콘').slice(0,30)});if(!L)throw new Error('도형을 만들지 못했습니다');
+}
+function parseLoose(t){t=String(t||'').replace(/```(?:json)?/gi,'');const i=t.search(/[[{]/),j=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));if(i<0||j<i)throw new Error('JSON을 찾지 못했습니다');return JSON.parse(t.slice(i,j+1))}
+let manual=null;
+async function runAI(kind,modify){
+ const q=$('aiq').value.trim();if(!q){aiStatus(kind==='icon'?'만들 아이콘을 적어주세요. 예: GroES 뚜껑':'무엇을 그릴지 적어주세요.');return}
+ const prompt=kind==='icon'?iconPrompt(q):scenePrompt(q,modify?S.layers.map(slim):null);
+ if(!sample){
+  manual={kind,modify,q};$('mprompt').value=prompt;$('manual').hidden=false;$('mans').value='';
+  let copied=false;try{await navigator.clipboard.writeText(prompt);copied=true}catch(e){}
+  aiStatus(copied?'프롬프트를 복사했어요. Claude·ChatGPT·Codex 중 아무 곳에 붙여넣고, 받은 답을 아래 칸에 붙여넣으세요.':'아래 프롬프트를 복사해 AI에 붙여넣고, 받은 답을 아래 칸에 붙여넣으세요.');
+  return}
+ setBusy(true);aiStatus(kind==='icon'?'아이콘을 그리는 중…':modify?'Claude가 그림을 고치는 중…':'Claude가 그림을 설계하는 중… (30초 정도)',true);
+ try{const v=await sample.json(prompt,{modelTier:'complex'});
+  if(kind==='icon'){applyIcon(v,q);aiStatus("아이콘을 추가했습니다. '부분별 레이어로 나누기'로 부분별로 나눌 수 있어요.")}
+  else aiStatus(`레이어 ${applyScene(v,modify)}개를 만들었습니다. 모든 요소를 바로 고칠 수 있어요.`);
+ }catch(e){aiStatus(e&&e.code==='rate_limited'?'요청이 많아요. 잠시 후 다시 시도해 주세요.':e&&e.code==='not_granted'?'Claude 사용 권한이 허용되지 않았습니다.':'실패했습니다: '+(e&&e.message||e))}
+ finally{setBusy(false)}
+}
+$('aigen').onclick=()=>runAI('scene',false);$('aimod').onclick=()=>runAI('scene',true);$('aiicon').onclick=()=>runAI('icon');
+$('mapply').onclick=()=>{if(!manual)return;try{const v=parseLoose($('mans').value);if(manual.kind==='icon'){applyIcon(v,manual.q);aiStatus('아이콘을 추가했습니다.')}else aiStatus(`레이어 ${applyScene(v,manual.modify)}개를 적용했습니다.`);$('manual').hidden=true;manual=null}catch(e){aiStatus('적용하지 못했습니다: '+(e&&e.message||e))}};
+$('mcopy').onclick=async()=>{try{await navigator.clipboard.writeText($('mprompt').value);aiStatus('프롬프트를 복사했습니다.')}catch(e){$('mprompt').select();aiStatus('자동 복사가 막혔어요. 선택된 글을 직접 복사하세요.')}};
+$('mcancel').onclick=()=>{$('manual').hidden=true;manual=null;aiStatus('')};
+
+/* ---------- sample figure ---------- */
+function seed(){
+ const L=[],T=(text,cx,y,size,o={})=>L.push({type:"text",text,x:cx,y,size,color:PK,align:"middle",...o,_c:1});
+ L.push({type:"text",text:"Long-A pAgo: guide and target binding",x:40,y:30,size:28,weight:700,color:PK,name:"제목"});
+ [["pago_apo","apo"],["pago_guide","+ guide"],["pago_ternary","+ guide + target"]].forEach(([key,t],i)=>{const x=60+i*390;L.push({type:"icon",key,x,y:140,w:300,h:270,name:t});T(t,x+150,440,22,{name:t+" 라벨"})});
+ [[370,440],[760,830]].forEach(([x1,x2],i)=>L.push({type:"arrow",x1,y1:285,x2,y2:285,color:PK,sw:2.5,name:"단계 화살표 "+(i+1)}));
+ return L.map(o=>{const c=o._c;delete o._c;const x=clean(o);if(x&&c)x.x-=x.w/2;return x}).filter(Boolean);
+}
+/* ---------- boot ---------- */
+function start(d){
+ let o=d&&d.S&&Array.isArray(d.S.layers)?d.S:null;
+ if(!o){try{const s=localStorage.getItem('lfs-project-v1');if(s)o=JSON.parse(s)}catch(e){}}
+ if(o&&Array.isArray(o.layers)&&o.layers.length){S=loadProject(o);$('note').textContent=''}else{S={w:1200,h:540,bg:'#ffffff',layers:seed()}}
+ if(d&&typeof d.q==='string')$('aiq').value=d.q;
+ renderIcons();render();fit();setBusy(false);
+ aiStatus('Claude 연결을 확인하는 중…');
+ const C=window.claude;
+ const MAN='AI가 직접 연결되지 않은 페이지예요. 버튼을 누르면 프롬프트가 복사되니, Claude·ChatGPT·Codex에 붙여넣고 받은 답을 붙여넣으면 됩니다.';
+ if(C&&C.use){C.use('sample').then(s=>{sample=s;aiReady=true;setBusy(false);aiStatus(s?'':MAN)});C.use('downloads').then(x=>{dl=x})}
+ else{aiReady=true;setBusy(false);aiStatus(MAN)}
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{S.layers.forEach(L=>{if(L.type==='text'){const ax=anchorX(L);measure(L);L.x=L.align==='middle'?ax-L.w/2:L.align==='end'?ax-L.w:L.x}});drawAll();drawOverlay()});
+}
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>({S:{...S,saved:1},q:$('aiq').value}));
+if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});
+}
+</script>
+</body>
+</html>

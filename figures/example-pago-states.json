@@ -1,0 +1,98 @@
+{
+ "w": 1200,
+ "h": 540,
+ "bg": "#ffffff",
+ "theme": "paper",
+ "layers": [
+  {
+   "type": "text",
+   "text": "Long-A pAgo: guide and target binding",
+   "x": 40,
+   "y": 30,
+   "size": 28,
+   "color": "#1f1f1f",
+   "align": "start",
+   "name": "Long-A pAgo: guide and target binding",
+   "weight": 700
+  },
+  {
+   "type": "icon",
+   "key": "pago_apo",
+   "x": 60,
+   "y": 140,
+   "w": 300,
+   "h": 270,
+   "name": "apo"
+  },
+  {
+   "type": "text",
+   "text": "apo",
+   "x": 210,
+   "y": 440,
+   "size": 22,
+   "color": "#1f1f1f",
+   "align": "middle",
+   "name": "apo"
+  },
+  {
+   "type": "icon",
+   "key": "pago_guide",
+   "x": 450,
+   "y": 140,
+   "w": 300,
+   "h": 270,
+   "name": "+ guide"
+  },
+  {
+   "type": "text",
+   "text": "+ guide",
+   "x": 600,
+   "y": 440,
+   "size": 22,
+   "color": "#1f1f1f",
+   "align": "middle",
+   "name": "+ guide"
+  },
+  {
+   "type": "icon",
+   "key": "pago_ternary",
+   "x": 840,
+   "y": 140,
+   "w": 300,
+   "h": 270,
+   "name": "+ guide + target"
+  },
+  {
+   "type": "text",
+   "text": "+ guide + target",
+   "x": 990,
+   "y": 440,
+   "size": 22,
+   "color": "#1f1f1f",
+   "align": "middle",
+   "name": "+ guide + target"
+  },
+  {
+   "type": "arrow",
+   "x1": 370,
+   "y1": 285,
+   "x2": 440,
+   "y2": 285,
+   "color": "#1f1f1f",
+   "sw": 2.5,
+   "head": "arrow",
+   "name": "arrow 1"
+  },
+  {
+   "type": "arrow",
+   "x1": 760,
+   "y1": 285,
+   "x2": 830,
+   "y2": 285,
+   "color": "#1f1f1f",
+   "sw": 2.5,
+   "head": "arrow",
+   "name": "arrow 2"
+  }
+ ]
+}
