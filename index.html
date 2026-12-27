@@ -45,6 +45,7 @@ aside section:last-child{border-bottom:0}
 textarea{resize:vertical}
 #aiq{min-height:92px}
 .st{font-size:13px;color:var(--mut);margin:8px 0 0;min-height:1.2em}
+.mst{display:block;font-size:14px;margin:12px 0 6px;color:inherit}
 .st.busy::before{content:"";display:inline-block;width:10px;height:10px;border:2px solid var(--sl);border-right-color:transparent;border-radius:50%;margin-inline-end:6px;animation:sp .8s linear infinite;vertical-align:-1px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;margin-top:8px}
@@ -104,7 +105,15 @@ textarea{resize:vertical}
    <textarea id="aiq" placeholder="예: 열 스트레스에서 샤페론이 풀린 단백질을 다시 접는 과정을 3단계로, 왼쪽에서 오른쪽으로"></textarea>
    <div class="row" style="margin-top:6px"><button id="aigen" class="pri">새 그림 생성</button><button id="aimod">현재 그림 수정</button><button id="aiicon">아이콘 하나 만들기</button></div>
    <p id="aist" class="st"></p>
-   <div id="manual" hidden><details><summary class="st">프롬프트 보기</summary><textarea id="mprompt" rows="5" readonly aria-label="AI 프롬프트"></textarea></details><label>AI가 준 답 붙여넣기<textarea id="mans" rows="4" placeholder="{ ... } JSON 그대로 붙여넣으세요"></textarea></label><div class="row"><button id="mapply" class="pri">적용</button><button id="mcopy">프롬프트 다시 복사</button><button id="mcancel">닫기</button></div></div>
+   <div id="manual" hidden>
+    <p class="mst"><b>1.</b> <span id="mstep1"></span></p>
+    <div class="row"><button id="mcopy">프롬프트 다시 복사</button><button id="mcancel">닫기</button></div>
+    <details><summary class="st">프롬프트 보기</summary><textarea id="mprompt" rows="5" readonly aria-label="AI 프롬프트"></textarea></details>
+    <p class="mst"><b>2.</b> Claude, ChatGPT, Codex 중 하나에 붙여넣고 보내세요.</p>
+    <label class="mst"><b>3.</b> 받은 답 전체를 복사해 여기에 붙여넣으세요.<textarea id="mans" rows="4" placeholder="AI가 준 답"></textarea></label>
+    <div class="row"><button id="mapply" class="pri">그림에 적용</button></div>
+    <p id="merr" class="st" role="status"></p>
+   </div>
   </section>
   <section>
    <h2>추가</h2>
@@ -686,13 +695,15 @@ function applyIcon(v,q){
 }
 function parseLoose(t){t=String(t||'').replace(/```(?:json)?/gi,'');const i=t.search(/[[{]/),j=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));if(i<0||j<i)throw new Error('JSON을 찾지 못했습니다');return JSON.parse(t.slice(i,j+1))}
 let manual=null;
+const MAN='이 페이지에서는 AI가 바로 그려주지 않아요. 버튼을 누르면 Claude·ChatGPT·Codex에 붙여넣을 프롬프트가 만들어져요. 직접 고칠 때는 AI 없이 캔버스의 그림을 클릭하면 됩니다.';
+function noAI(){$('aigen').textContent='새 그림 프롬프트';$('aimod').textContent='수정 프롬프트';$('aiicon').textContent='아이콘 프롬프트';aiStatus(MAN)}
 async function runAI(kind,modify){
  const q=$('aiq').value.trim();if(!q){aiStatus(kind==='icon'?'만들 아이콘을 적어주세요. 예: GroES 뚜껑':'무엇을 그릴지 적어주세요.');return}
  const prompt=kind==='icon'?iconPrompt(q):scenePrompt(q,modify?S.layers.map(slim):null);
  if(!sample){
   manual={kind,modify,q};$('mprompt').value=prompt;$('manual').hidden=false;$('mans').value='';
-  let copied=false;try{await navigator.clipboard.writeText(prompt);copied=true}catch(e){}
-  aiStatus(copied?'프롬프트를 복사했어요. Claude·ChatGPT·Codex 중 아무 곳에 붙여넣고, 받은 답을 아래 칸에 붙여넣으세요.':'아래 프롬프트를 복사해 AI에 붙여넣고, 받은 답을 아래 칸에 붙여넣으세요.');
+  $('merr').textContent='';let copied=false;try{await navigator.clipboard.writeText(prompt);copied=true}catch(e){}
+  aiStatus('아직 그림은 바뀌지 않았어요. 아래 3단계를 마치면 바뀝니다.');$('mstep1').textContent=copied?'프롬프트를 복사했어요.':'아래 버튼으로 프롬프트를 복사하세요.';$('mcopy').textContent=copied?'프롬프트 다시 복사':'프롬프트 복사';
   return}
  setBusy(true);aiStatus(kind==='icon'?'아이콘을 그리는 중…':modify?'Claude가 그림을 고치는 중…':'Claude가 그림을 설계하는 중… (30초 정도)',true);
  try{const v=await sample.json(prompt,{modelTier:'complex'});
@@ -702,9 +713,9 @@ async function runAI(kind,modify){
  finally{setBusy(false)}
 }
 $('aigen').onclick=()=>runAI('scene',false);$('aimod').onclick=()=>runAI('scene',true);$('aiicon').onclick=()=>runAI('icon');
-$('mapply').onclick=()=>{if(!manual)return;try{const v=parseLoose($('mans').value);if(manual.kind==='icon'){applyIcon(v,manual.q);aiStatus('아이콘을 추가했습니다.')}else aiStatus(`레이어 ${applyScene(v,manual.modify)}개를 적용했습니다.`);$('manual').hidden=true;manual=null}catch(e){aiStatus('적용하지 못했습니다: '+(e&&e.message||e))}};
-$('mcopy').onclick=async()=>{try{await navigator.clipboard.writeText($('mprompt').value);aiStatus('프롬프트를 복사했습니다.')}catch(e){$('mprompt').select();aiStatus('자동 복사가 막혔어요. 선택된 글을 직접 복사하세요.')}};
-$('mcancel').onclick=()=>{$('manual').hidden=true;manual=null;aiStatus('')};
+$('mapply').onclick=()=>{if(!manual)return;if(!$('mans').value.trim()){$('merr').textContent='AI가 준 답을 먼저 위 칸에 붙여넣으세요.';return}try{const v=parseLoose($('mans').value);if(manual.kind==='icon'){applyIcon(v,manual.q);aiStatus('아이콘을 추가했습니다.')}else aiStatus(`레이어 ${applyScene(v,manual.modify)}개를 적용했습니다.`);$('manual').hidden=true;manual=null}catch(e){$('merr').textContent='적용하지 못했어요. AI 답을 { 부터 } 까지 빠짐없이 붙여넣었는지 확인하세요. ('+(e&&e.message||e)+')'}};
+$('mcopy').onclick=async()=>{try{await navigator.clipboard.writeText($('mprompt').value);$('mstep1').textContent='프롬프트를 복사했어요.'}catch(e){$('mprompt').closest('details').open=true;$('mprompt').focus();$('mprompt').select();$('mstep1').textContent='자동 복사가 막혔어요. 아래에 선택된 글을 Ctrl+C로 복사하세요.'}};
+$('mcancel').onclick=()=>{$('manual').hidden=true;manual=null;aiStatus(sample?'':MAN)};
 
 /* ---------- sample figure ---------- */
 function seed(){
@@ -723,9 +734,8 @@ function start(d){
  renderIcons();render();fit();setBusy(false);
  aiStatus('Claude 연결을 확인하는 중…');
  const C=window.claude;
- const MAN='AI가 직접 연결되지 않은 페이지예요. 버튼을 누르면 프롬프트가 복사되니, Claude·ChatGPT·Codex에 붙여넣고 받은 답을 붙여넣으면 됩니다.';
- if(C&&C.use){C.use('sample').then(s=>{sample=s;aiReady=true;setBusy(false);aiStatus(s?'':MAN)});C.use('downloads').then(x=>{dl=x})}
- else{aiReady=true;setBusy(false);aiStatus(MAN)}
+ if(C&&C.use){C.use('sample').then(s=>{sample=s;aiReady=true;setBusy(false);s?aiStatus(''):noAI()});C.use('downloads').then(x=>{dl=x})}
+ else{aiReady=true;setBusy(false);noAI()}
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{S.layers.forEach(L=>{if(L.type==='text'){const ax=anchorX(L);measure(L);L.x=L.align==='middle'?ax-L.w/2:L.align==='end'?ax-L.w:L.x}});drawAll();drawOverlay()});
 }
 const hot=window.claude&&window.claude.hot;
